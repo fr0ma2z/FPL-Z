@@ -11,7 +11,7 @@ async function main() {
   const rows: [number, unknown][] = []; let i = 0;
   await Promise.all(Array.from({ length: 8 }, async () => { while (i < s.players.length) { const p = s.players[i++], r = (await get(`/api/player/${p.id}`)).rows; if (r.length) rows.push([p.id, r]); } }));
   writeFileSync(join(out, "snapshot.json"), JSON.stringify(s)); writeFileSync(join(out, "history.json"), JSON.stringify(Object.fromEntries(rows)));
-  await build({ entryPoints: { app: "src/preview/main.tsx" }, bundle: true, minify: true, outdir: out, format: "iife", target: "es2022", jsx: "automatic", tsconfig: "tsconfig.json", define: { "process.env.NODE_ENV": '"production"', "process.env.NEXT_PUBLIC_PREVIEW": '"1"' } });
+  await build({ entryPoints: { app: "src/preview/main.tsx" }, bundle: true, minify: true, outdir: out, format: "iife", target: "es2022", jsx: "automatic", loader: { ".woff2": "dataurl" }, tsconfig: "tsconfig.json", define: { "process.env.NODE_ENV": '"production"', "process.env.NEXT_PUBLIC_PREVIEW": '"1"' } });
   writeFileSync(join(out, "index.html"), `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>FPL Z</title>
 <meta name="claude:search" content="FPL Z, a Fantasy Premier League helper to test in the browser. Load a team, see transfer, captain and bench suggestions, compare players on expected points, xG and xGA for the next 1, 3 and 5 gameweeks, and plan ahead. Uses a saved copy of real FPL data.">

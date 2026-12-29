@@ -38,6 +38,6 @@ A beam search over up to two transfers a week. It is approximate, holds prices a
 ## Design
 
 - The owner's palette: ghost white `#FEFFFA` for about 60% of a screen, cool gray `#404147` for about 30%, freezing blue `#054861` for about 10%. Every other colour is a tint of these, except red for errors. All of them are in `src/app/tokens.css`.
-- Apple's system font, large titles, segmented controls and sheets, following the `apple-design`, `mobile-native` and `emil-design-eng` guidance in github.com/emilkowalski/skills.
+- Montserrat for headings and body, at the owner's request, served from the app itself. Large titles, segmented controls and sheets, following the `apple-design`, `mobile-native` and `emil-design-eng` guidance in github.com/emilkowalski/skills.
 - Phone first. The owner asked for a mobile app, read as a web app that installs to the home screen, not a store build.
 - The tab bar indicator is a real spring (`SPRING` in `src/components/tabs.tsx`), so a second tap mid-flight keeps its speed. With reduced motion it jumps.
