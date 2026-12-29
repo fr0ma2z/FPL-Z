@@ -1,9 +1,11 @@
 # Handoff
 
-**State:** second round, 29 December 2026. The first screen imports a team from its FPL link, horizons are the next 1, 3 and 5 gameweeks, and all FPL figures are shown. See DEVLOG.md for evidence and README.md to run it.
+**State:** 29 December 2026. Three tabs (My team, Players, Plan), one transfer answer used everywhere, FPL-style fixture colours and full player files. See DEVLOG.md for evidence and README.md to run it.
 
 **Blockers**
 
+- Hosting: the owner needs to import the repo into Vercel. Whether FPL answers Vercel's servers is untested.
+- Proof: the model has not beaten the most-bought policy, so it should not be sold on that claim.
 - European data needs an API-Football key and permission to use it.
 - The design uses the owner's palette and a spring tab bar built from their description. The four Instagram references could not be opened, so details may differ.
 

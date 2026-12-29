@@ -16,15 +16,17 @@ Open http://localhost:3000. If live FPL data cannot be reached, the app says so 
 
 ## Screens
 
+One promise: know your best move before every deadline. Three tabs, with everything else one tap deeper.
+
 | Screen | What it does |
 | --- | --- |
-| First visit | Paste your FPL team link. Your squad loads and the suggestions follow |
-| Today | Best move against holding, points cost, who drops out, captain change, simulated range, what would change the answer. Suggestions and figures for all 15 of your players |
-| My team | Import public picks by link or build a squad by hand, then check selling prices, bank, free transfers and chips |
-| Players | Search, filter, sort and compare on expected points for the next 1, 3 and 5 gameweeks and every FPL figure. CSV download and a file for each player |
-| Planner | Transfers, saved transfers and paid moves over the next 1, 3 or 5 gameweeks, and the value of each chip |
-| Clubs | League results, xG and xGA, forecast goals, upcoming matches, blanks and doubles, and European and cup minutes when a key is set |
-| Track record | Your saved decisions scored against holding, and the forecast's results on past seasons |
+| First visit | Paste your FPL team link |
+| My team | Your team exactly as picked, with coloured fixtures. One button opens the suggestions: transfer, captain and lineup, each with a reason. Team analysis and settings sit below |
+| Players | Check your player: search anyone for a full file built from FPL data. Rank by any main figure over a period you pick. Compare up to three. Every FPL stat, with a CSV, is one tap away |
+| Plan | Transfers and chips over the next 1, 3 or 5 gameweeks, and every club's fixtures from easiest to hardest. The club table is one tap away |
+| Menu | Team settings, every FPL stat, club table, track record |
+
+`docs/SIMULATED_REVIEW.md` holds a simulated review by 100 invented managers. It is not customer evidence.
 
 ## Check it
 

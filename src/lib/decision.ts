@@ -114,14 +114,14 @@ export interface Week { gw: number; moves: Move[]; hit: number; free: number; fr
 export interface MultiPlan { weeks: Week[]; points: number; hits: number; net: number }
 interface Node { squad: Owned[]; bank: number; free: number; weeks: Week[]; done: number; hits: number; made: number; value: number }
 
-/** Each transfer has to add at least this much, so the planner does not spend free transfers on noise. */
-export const MOVE_WORTH = 0.5;
+/** Each transfer has to add at least this much over the plan, so the planner does not spend free transfers on noise. */
+export const MOVE_WORTH = 1;
 /**
  * Multi-gameweek plan by beam search. Approximate: it keeps the best `beam` squads each week and tries up to two moves.
  * Prices stay at today's level and leftover free transfers carry no value.
  */
-export function multiPlan(s: Snapshot, m: Manager, gws: number[], cfg = { beam: 10, each: 14, branch: 10 }): { hold: MultiPlan; best: MultiPlan; searched: number } {
-  const players = new Map(s.players.map((p) => [p.id, p])), pts = pointsFrom(s, "fplz"), cand = pool(s, gws, pts, m, cfg.each);
+export function multiPlan(s: Snapshot, m: Manager, gws: number[], opts: { beam?: number; each?: number; branch?: number; first?: Move[] } = {}): { hold: MultiPlan; best: MultiPlan; searched: number } {
+  const cfg = { beam: 10, each: 14, branch: 10, ...opts }, players = new Map(s.players.map((p) => [p.id, p])), pts = pointsFrom(s, "fplz"), cand = pool(s, gws, pts, m, cfg.each);
   let searched = 0; const cache = new Map<string, Lineup>();
   const line = (ids: number[], gw: number) => { const k = `${gw}|${[...ids].sort((a, b) => a - b).join()}`; let l = cache.get(k); if (!l) { l = bestXi(ids.map((id) => ({ id, pos: players.get(id)!.pos, xp: pts(id, gw) ?? 0 })), s.rules); cache.set(k, l); searched++; } return l; };
   const ahead = (sq: Owned[], from: number) => gws.slice(from).reduce((a, g) => a + line(sq.map((o) => o.id), g).score, 0);
@@ -144,7 +144,9 @@ export function multiPlan(s: Snapshot, m: Manager, gws: number[], cfg = { beam: 
   gws.forEach((_, i) => {
     hold = step(hold, i, hold.squad, hold.bank, []);
     const next: Node[] = [];
-    for (const n of beam) {
+    // The first gameweek can be settled already, so the plan never contradicts the advice.
+    if (i === 0 && opts.first) { let sq = m.squad, bank = m.bank; for (const x of opts.first) { const o = sq.find((q) => q.id === x.out)!, p = players.get(x.in)!; bank += o.sell - p.cost; sq = sq.map((q) => (q.id === x.out ? { id: p.id, sell: p.cost } : q)); } next.push(step(root, 0, sq, bank, opts.first)); }
+    else for (const n of beam) {
       next.push(step(n, i, n.squad, n.bank, []));
       for (const a of swaps(n.squad, n.bank, i)) { next.push(step(n, i, a.squad, a.bank, [a.move]));
         for (const b of swaps(a.squad, a.bank, i).slice(0, 4)) if (b.move.out !== a.move.in) next.push(step(n, i, b.squad, b.bank, [a.move, b.move])); }
@@ -155,7 +157,7 @@ export function multiPlan(s: Snapshot, m: Manager, gws: number[], cfg = { beam: 
     beam = sorted.filter((n, r) => { const c = per.get(n.free) ?? 0; per.set(n.free, c + 1); return r < cfg.beam || c < 3; });
   });
   const pack = (n: Node): MultiPlan => ({ weeks: n.weeks, points: n.done, hits: n.hits, net: n.done - n.hits });
-  const best = beam.reduce((a, b) => (b.value > a.value + 1e-9 ? b : a), hold);
+  const best = beam.reduce((a, b) => (b.value > a.value + 1e-9 ? b : a), opts.first?.length ? beam[0] : hold);
   return { hold: pack(hold), best: pack(best), searched };
 }
 

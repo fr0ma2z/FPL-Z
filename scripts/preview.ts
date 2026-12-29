@@ -9,9 +9,10 @@ async function main() {
   const get = async (p: string) => { const r = await fetch(base + p); if (!r.ok) throw new Error(`${p}: ${r.status}`); return r.json(); };
   mkdirSync(out, { recursive: true });
   const s = (await get("/api/snapshot")) as Snapshot; if (s.sources.some((x) => x.stale)) throw new Error("The app's data is stale. Refresh it first.");
-  const rows: [number, unknown][] = []; let i = 0;
-  await Promise.all(Array.from({ length: 8 }, async () => { while (i < s.players.length) { const p = s.players[i++], r = (await get(`/api/player/${p.id}`)).rows; if (r.length) rows.push([p.id, r]); } }));
+  const rows: [number, unknown][] = [], past: [number, unknown][] = []; let i = 0;
+  await Promise.all(Array.from({ length: 5 }, async () => { while (i < s.players.length) { const p = s.players[i++], x = await get(`/api/player/${p.id}`); if (x.rows.length) rows.push([p.id, x.rows]); if (x.past) past.push([p.id, x.past]); } }));
   writeFileSync(join(out, "snapshot.json"), JSON.stringify(s)); writeFileSync(join(out, "history.json"), JSON.stringify(Object.fromEntries(rows)));
+  writeFileSync(join(out, "past.json"), JSON.stringify(Object.fromEntries(past))); console.log(`Past seasons for ${past.length} players`);
   const teams: Record<string, unknown> = {}; for (const id of (process.env.TEAMS ?? "").split(",").filter(Boolean)) teams[id] = await get(`/api/entry/${id}`);
   writeFileSync(join(out, "teams.json"), JSON.stringify(teams));
   await build({ entryPoints: { app: "src/preview/main.tsx" }, bundle: true, minify: true, outdir: out, format: "iife", target: "es2022", jsx: "automatic", loader: { ".woff2": "dataurl" }, tsconfig: "tsconfig.json", define: { "process.env.NODE_ENV": '"production"', "process.env.NEXT_PUBLIC_PREVIEW": '"1"' } });

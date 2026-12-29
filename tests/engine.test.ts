@@ -3,6 +3,7 @@ import { bestXi, realisedPoints } from "@/lib/lineup";
 import { DEFAULT_RULES as R, hitCost, matchPoints, nextFree, saleValue } from "@/lib/rules";
 import { buyable, fresh, checkManager, checkSquad, chipOptions, multiPlan, planPoints, pointsFrom, rebuild, singles, type Manager } from "@/lib/decision";
 import { advise, blockers, CLEAR_EDGE, lineupChanges, settleLineup, squadLines } from "@/lib/advice";
+import { answer } from "@/lib/answer";
 import { comparePlans, simulateGw } from "@/lib/simulate";
 import { demoData, demoSquad } from "@/lib/demo";
 import { chipsLeft, estimateFree, unscheduled, weekState } from "@/lib/normalize";
@@ -135,4 +136,12 @@ describe("advice", () => {
   });
   it("counts free transfers through a season with hits, chips and rolled weeks", () => { const t = [0, 0, 2, 0, 3, 1, 1, 1, 1, 2, 1, 1, 9, 9, 0, 0, 2, 1]; expect(estimateFree({ current: t.map((n, i) => ({ event: i + 1, event_transfers: n })), chips: [{ name: "freehit", event: 13 }, { name: "wildcard", event: 14 }] }, 5)).toBe(2); });
   it("scores a plan the same way twice", () => { const p = pointsFrom(s, "fplz"), by = new Map(s.players.map((q) => [q.id, q])), ids = demoSquad(s).map((o) => o.id); expect(planPoints(ids, gws, p, by, s.rules)!.points).toBe(planPoints(ids, gws, p, by, s.rules)!.points); });
+});
+
+describe("one answer", () => {
+  it("gives the plan the same first move as the suggestions", () => { const m = mgr(), a = answer(s, m, NOW); if ("blocked" in a) throw new Error("blocked"); expect(a.gws).toEqual(gws); const p = multiPlan(s, m, gws, { first: a.first }); expect(p.best.weeks[0].moves).toEqual(a.first); const none = multiPlan(s, m, gws, { first: [] }); expect(none.best.weeks[0].moves).toEqual([]); });
+  it("waits while the current gameweek is still being played", () => {
+    const e = example(), of = (x: Snapshot) => advise(x, e.m, "fpl", [G], NOW).decision, f = e.s.forecast, sure = structuredClone(f), match = Object.values(f.matches).find((x) => x.gw === G && (x.home === 6 || x.away === 6))!; sure.players[16].sim[G] = [{ ...Object.values(f.players).find((p) => p.sim[G]?.length)!.sim[G][0], fixture: match.id, pStart: 1, p60s: 1, goalShare: 0.9 }];
+    const x = { ...e.s, forecast: sure, currentGw: G - 1 }, playing = { ...x, fixtures: [...x.fixtures, { ...x.fixtures[0], id: 99999, gw: G - 1, finished: false }] }; expect(of(x).verdict).toBe("move"); expect(of(playing)).toMatchObject({ verdict: "wait", wait_for: `Gameweek ${G - 1} ends` });
+  });
 });

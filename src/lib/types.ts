@@ -15,8 +15,10 @@ export interface Fixture {
   fdrHome: number | null; fdrAway: number | null;
 }
 export interface Club { id: number; code: number; name: string; short: string }
+/** A finished season as FPL records it. FPL has no starts or expected goals for older seasons, so those can be null. */
+export interface PastSeason { season: string; from: number; to: number; pts: number; min: number; starts: number | null; g: number; a: number; cs: number; bonus: number; xg: number | null; xa: number | null }
 export interface Player {
-  id: number; code: number; name: string; team: number; pos: Pos;
+  id: number; code: number; name: string; full?: string; born?: string | null; joined?: string | null; team: number; pos: Pos;
   /** Integer tenths of £1m. */
   cost: number;
   status: string; chance: number | null; news: string; newsAdded: string | null; newsLink: string | null;

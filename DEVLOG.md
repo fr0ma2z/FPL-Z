@@ -115,3 +115,17 @@ The Today screen opened on the app's own lineup for the next gameweek, with no v
 My team now opens with an analysis: strongest players and weak spots by rank among likely starters in the same position, easiest and hardest fixture runs, and what to do for the next one and five gameweeks. Every line is computed from FPL's figures or the forecast. The 15% and 50% rank cut-offs are judgement.
 
 The owner then set the opening flow. With a team loaded, the app opens on the current selection only. One button opens the suggestions for the next gameweek: lineup changes paired player for player, captain, then transfers, each with its reason. Between two players in one position, a change worth under half a point is not made, so the manager's pick stays. Also, the screen says when FPL's own estimate disagrees.
+
+## 29 December 2026, three tabs and one answer
+
+The owner rejected the interface as chaotic and unclear. The review found the causes: seven screens of equal weight, tables before answers, up to three different transfer answers for the 1, 3 and 5 week views, a planner that could disagree with them, and figures without a stated period.
+
+- Three tabs, and a suggestions page that opens with transfer, captain and lineup in three lines.
+- One answer everywhere. An end-to-end test checks that the plan starts with the move the suggestions show.
+- FPL-style fixture colours on every fixture.
+- "Check your player" with a bio, form, match-by-match, past seasons and club stats, all from FPL's feed.
+- A simulated review by 100 invented managers (`docs/SIMULATED_REVIEW.md`). It led to a share button, a reminder button on the suggestions page, a plain explanation of expected points and a link to the past-season tests. It is not customer evidence.
+
+Checked: 96 unit tests, 30 browser tests on desktop and phone sizes, lint, types and build. Sharing through a phone's own share sheet was not tested on a real phone.
+
+Open: the app is not hosted, so it cannot be sold yet. In the past-season test, buying the most-bought player did slightly better than the model in both seasons, so claims of beating the crowd are not supported.

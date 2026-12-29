@@ -8,7 +8,7 @@ export const Bootstrap = z.object({
   teams: z.array(z.object({ id: z.number(), code: z.number(), name: z.string(), short_name: z.string() })).min(2),
   element_types: z.array(z.object({ id: z.number(), squad_select: z.number(), squad_min_play: z.number(), squad_max_play: z.number() })),
   elements: z.array(z.looseObject({
-    id: z.number(), code: z.number(), web_name: z.string(), team: z.number(), element_type: z.number(), now_cost: z.number().int(), status: z.string(),
+    id: z.number(), code: z.number(), web_name: z.string(), first_name: text, second_name: text, birth_date: text, team_join_date: text, team: z.number(), element_type: z.number(), now_cost: z.number().int(), status: z.string(),
     can_select: z.boolean().optional(), can_transact: z.boolean().optional(), removed: z.boolean().optional(),
     chance_of_playing_next_round: opt, news: text, news_added: z.string().nullish().transform((x) => x ?? null), scout_news_link: text, ep_next: opt, selected_by_percent: opt,
     transfers_in_event: opt, transfers_out_event: opt, transfers_in: opt, transfers_out: opt, cost_change_event: opt, cost_change_start: opt, price_change_percent: opt,
@@ -29,5 +29,6 @@ export const Live = z.object({ elements: z.array(z.object({
   explain: z.array(z.object({ fixture: z.number() })).default([]),
 })) });
 export const Picks = z.object({ active_chip: z.string().nullable(), picks: z.array(z.object({ element: z.number(), position: z.number().nullish(), multiplier: z.number().nullish(), is_captain: z.boolean().nullish(), is_vice_captain: z.boolean().nullish() })), entry_history: z.object({ bank: z.number() }).nullish() });
+export const Summary = z.object({ history_past: z.array(z.object({ season_name: z.string(), start_cost: num, end_cost: num, total_points: num, minutes: num, starts: opt, goals_scored: num, assists: num, clean_sheets: num, bonus: num, expected_goals: opt, expected_assists: opt })) });
 export const History = z.object({ current: z.array(z.object({ event: z.number(), event_transfers: z.number() })), chips: z.array(z.object({ name: z.string(), event: z.number() })).default([]) });
 export const Transfers = z.array(z.object({ element_in: z.number(), element_in_cost: z.number(), element_out: z.number(), event: z.number(), time: z.string() }));

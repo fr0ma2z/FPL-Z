@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { clubStats } from "@/lib/clubstats";
+import { deadlineFile } from "@/lib/calendar";
+import { lastGws, span, totals } from "@/lib/window";
+import { clubStats, leagueTable } from "@/lib/clubstats";
 import { demoData, demoSquad } from "@/lib/demo";
 import { checkManager } from "@/lib/decision";
 import { analyse } from "@/lib/analysis";
@@ -39,4 +41,11 @@ describe("club totals", () => {
   const f = (id: number, home: number, away: number, hs: number, as: number): Fixture => ({ ...s.fixtures[0], id, gw: id, home, away, hs, as, finished: true, kickoff: `2026-08-0${id}T12:00:00Z` });
   const h = (g: number, xg: number, fixtures = [g]) => ({ gw: g, xg, fixtures }) as unknown as HistRow, p = (id: number, team: number) => ({ ...s.players[0], id, team });
   it("adds players' xG and gives it to the opponent as xGA", () => { const r = clubStats([{ id: 1 }, { id: 2 }], [p(1, 1), p(2, 1), p(3, 2)], [f(1, 1, 2, 2, 0), f(2, 2, 1, 1, 1)], new Map([[1, [h(1, 1.2), h(2, 0.5)]], [2, [h(1, 0.3)]], [3, [h(1, 0.4)]]])); expect(r[1]).toMatchObject({ played: 2, w: 1, d: 1, l: 0, gf: 3, ga: 1, cs: 1, xg: 2, xga: 0.4, form: "WD" }); expect(r[2]).toMatchObject({ xg: 0.4, xga: 2, form: "LD" }); });
+});
+
+describe("periods and club table", () => {
+  const row = (gw: number, pts: number, xg: number): HistRow => ({ gw, fixtures: [{}], min: 90, starts: 1, g: 0, a: 0, xg, xa: 0.1, xgc: 1, cs: 0, dc: 3, saves: 0, bonus: 0, pts }) as unknown as HistRow;
+  it("adds up only the gameweeks it names", () => { const gws = lastGws([4, 1, 3, 2], 3); expect(gws).toEqual([2, 3, 4]); expect(span(gws)).toBe("Gameweeks 2 to 4"); expect(lastGws([1, 2], 0)).toEqual([1, 2]); const t = totals([row(1, 20, 2), row(3, 5, 0.5), row(4, 2, 0.25)], gws); expect(t).toMatchObject({ games: 2, pts: 7, xg: 0.75 }); expect(t.xgi).toBeCloseTo(0.95); });
+  it("orders clubs by points, then goal difference", () => { const c = (w: number, gf: number) => ({ w, d: 0, l: 0, gf, ga: 0 }); expect(leagueTable({ clubs: [{ id: 1 }, { id: 2 }, { id: 3 }], clubStats: { 1: c(1, 2), 2: c(2, 1), 3: c(1, 5) } } as unknown as Parameters<typeof leagueTable>[0])).toEqual([2, 3, 1]); });
+  it("sets a deadline reminder two hours ahead", () => { const f = deadlineFile({ ...s, deadline: "2027-01-01T18:30:00Z" }); expect(f).toContain("DTSTART:20270101T183000Z"); expect(f).toContain("TRIGGER:-PT2H"); });
 });

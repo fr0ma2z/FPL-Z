@@ -44,3 +44,10 @@ A beam search over up to two transfers a week. It is approximate, holds prices a
 - Montserrat for headings and body, at the owner's request, served from the app itself. Large titles, segmented controls and sheets, following the `apple-design`, `mobile-native` and `emil-design-eng` guidance in github.com/emilkowalski/skills.
 - Phone first. The owner asked for a mobile app, read as a web app that installs to the home screen, not a store build.
 - The tab bar indicator is a real spring (`SPRING` in `src/components/tabs.tsx`), so a second tap mid-flight keeps its speed. With reduced motion it jumps.
+- Three tabs, at the owner's request for a simple app: My team, Players, Plan. Nothing was removed. The full stats table, club table, team settings and track record moved one tap deeper.
+- Fixture difficulty uses green, grey and red as FPL does (`--f1` to `--f5`). It is the one place where colour carries meaning, so it sits outside the 60/30/10 palette. The values are FPL's own ratings.
+- Shirts are plain drawings in club colours (`src/lib/kits.ts`), not official kits or photographs.
+- Every figure from past matches names the gameweeks it covers.
+- One answer: `src/lib/answer.ts` judges a transfer over all five forecast gameweeks. The plan starts from that same move. A later planned transfer must add at least one point (`MOVE_WORTH`), which is a judgement.
+- While a gameweek is still being played the advice says to wait until it ends, because waiting is free and injuries can change the answer.
+- Player files hold only what FPL publishes. Nationality and shirt number are not available in its feed, so they are left out.

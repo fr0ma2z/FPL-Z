@@ -1,15 +1,15 @@
 "use client";
 import { useEffect, useState } from "react";
 import { COMP_LABEL, type EuroData } from "@/lib/europe";
-import { fixtureText, int, plural, Table } from "./bits";
+import { leagueTable } from "@/lib/clubstats";
+import { Back, int, plural, Table } from "./bits";
 import { useApp } from "./state";
 export function Clubs() {
   const { s, club } = useApp();
-  const gws = s.forecast.gws, m = Object.values(s.forecast.matches);
-  const rows = s.clubs.map((c) => { const k = s.clubStats[c.id], ahead = (n: number) => m.filter((x) => gws.slice(0, n).includes(x.gw) && (x.home === c.id || x.away === c.id)).map((x) => (x.home === c.id ? [x.lh, x.la] : [x.la, x.lh])), sum = (n: number, i: 0 | 1) => ahead(n).reduce((a, x) => a + x[i], 0); return { c, k, f: [1, 3, 5].map((n) => [sum(n, 0), sum(n, 1)]), cs: ahead(1).reduce((a, x) => a + Math.exp(-x[1]), 0) }; }).sort((a, b) => b.k.w * 3 + b.k.d - a.k.w * 3 - a.k.d || b.k.gf - b.k.ga - a.k.gf + a.k.ga);
-  return <><h1>Clubs and fixtures</h1>{rows.every((r) => !r.k.played) && <p className="note">No Premier League match has finished yet.</p>}
-    <section className="stack"><h2>Season so far</h2><Table tall label="Premier League results and expected goals" head={<><th scope="col">Club</th>{["Played", "W", "D", "L", "Goals", "Against", "xG", "xGA", "xG a match", "xGA a match", "Clean sheets", "Last five"].map((x) => <th scope="col" key={x}>{x}</th>)}</>}>{rows.map(({ c, k }) => <tr key={c.id}><th scope="row">{c.name}</th><td>{k.played}</td><td>{k.w}</td><td>{k.d}</td><td>{k.l}</td><td>{k.gf}</td><td>{k.ga}</td><td>{k.xg.toFixed(1)}</td><td>{k.xga.toFixed(1)}</td><td>{k.played ? (k.xg / k.played).toFixed(2) : "–"}</td><td>{k.played ? (k.xga / k.played).toFixed(2) : "–"}</td><td>{k.cs}</td><td>{[...k.form].join(" ")}</td></tr>)}</Table></section>
-    <section className="stack"><h2>Next 1, 3 and 5 gameweeks</h2><Table tall label="Premier League forecasts and fixtures" head={<><th scope="col">Club</th>{[1, 3, 5].flatMap((n) => [`Goals next ${n}`, `Against next ${n}`]).map((x) => <th scope="col" key={x}>{x}</th>)}<th scope="col">Clean sheets GW{gws[0]}</th>{gws.map((g) => <th scope="col" key={g}>GW{g}</th>)}</>}>{rows.map((r) => <tr key={r.c.id}><th scope="row">{r.c.name}</th>{r.f.flatMap((x, i) => [<td key={`f${i}`}>{x[0].toFixed(1)}</td>, <td key={`a${i}`}>{x[1].toFixed(1)}</td>])}<td>{r.cs.toFixed(2)}</td>{gws.map((g) => <td key={g}>{fixtureText(s.fixtures, r.c.id, g, (i) => club(i).short)}</td>)}</tr>)}</Table></section><p className="muted small">Finished Premier League matches only. Last five runs oldest to newest. Deducted points are not applied. A club’s xG adds up its players’ xG, so shots by players who have since left are missing. The next-gameweek figures are FPL Z expected goals and expected clean sheets.</p><Europe /></>;
+  const rows = leagueTable(s).map((id) => ({ c: club(id), k: s.clubStats[id] }));
+  return <><Back to="planner">Plan</Back><div className="head"><div><h1>Club table</h1><p className="muted">Season so far</p></div></div>{rows.every((r) => !r.k.played) && <p className="note">No Premier League match has finished yet.</p>}
+    <section className="stack"><Table tall label="Premier League results and expected goals" head={<><th scope="col">Club</th>{["Played", "W", "D", "L", "Goals", "Against", "xG", "xGA", "xG a match", "xGA a match", "Clean sheets", "Last five"].map((x) => <th scope="col" key={x}>{x}</th>)}</>}>{rows.map(({ c, k }) => <tr key={c.id}><th scope="row">{c.name}</th><td>{k.played}</td><td>{k.w}</td><td>{k.d}</td><td>{k.l}</td><td>{k.gf}</td><td>{k.ga}</td><td>{k.xg.toFixed(1)}</td><td>{k.xga.toFixed(1)}</td><td>{k.played ? (k.xg / k.played).toFixed(2) : "–"}</td><td>{k.played ? (k.xga / k.played).toFixed(2) : "–"}</td><td>{k.cs}</td><td>{[...k.form].join(" ")}</td></tr>)}</Table></section>
+    <p className="muted small">Finished Premier League matches only. Last five runs oldest to newest. Deducted points are not applied. A club’s xG adds up its players’ xG, so shots by players who have since left are missing.</p><Europe /></>;
 }
 function Europe() {
   const { mode, time } = useApp(), [d, setD] = useState<EuroData | { available: false; reason: string } | null>(null), [err, setErr] = useState("");

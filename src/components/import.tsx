@@ -6,7 +6,6 @@ import { chipsLeft } from "@/lib/normalize";
 import type { Manager, Picked } from "@/lib/decision";
 import type { ChipName, Snapshot } from "@/lib/types";
 import type { EntryImport } from "@/server/fpl";
-import { Shirt } from "./bits";
 import { useApp } from "./state";
 const imported = (x: EntryImport, entry: number, s: Snapshot) => (o: Manager): Manager => ({ ...o, squad: x.squad.map(({ id, sell }) => ({ id, sell })), bank: x.bank ?? 0, free: x.free ?? 1, made: 0, chips: (x.chips as ChipName[] | null) ?? (s.nextGw ? chipsLeft(s.chips, [], s.nextGw) : []), confirmed: false, locks: o.locks.filter((i) => x.squad.some((q) => q.id === i)), origin: `Public picks from GW${x.gw}${x.freeHitSkipped ? ", before your Free Hit" : ""}`, entry, gw: x.gw, recent: x.recent ?? [], picked: x.picked ?? undefined });
 export function useImport() {
@@ -39,11 +38,11 @@ function LinkImport({ label }: { label: string }) {
   return <form className="stack" onSubmit={(e) => { e.preventDefault(); void load(v); }} noValidate><div className="row end"><label style={{ flex: "1 1 260px" }}>FPL team link or number<input value={v} onChange={(e) => setV(e.target.value)} placeholder="fantasy.premierleague.com/entry/…" autoComplete="off" autoCapitalize="none" spellCheck={false} aria-describedby="import-err" aria-invalid={err ? true : undefined} /></label><button className="primary" disabled={busy}>{busy ? "Loading your team" : label}</button></div><div id="import-err" aria-live="polite">{err && <p className="note err">{err}</p>}</div></form>;
 }
 export function Welcome() {
-  const { go, s } = useApp();
-  return <section className="hero welcome"><div className="hero-main"><div><h1>Paste your FPL link to see your team</h1><p>FPL Z loads your 15 players and suggests what to do before the Gameweek {s.nextGw} deadline.</p><ImportForm label="Load my team" />
-    <details open><summary>Where do I find my link?</summary><ol className="steps"><li>Open fantasy.premierleague.com in your browser and sign in. The FPL app does not show the link.</li><li>Tap <b>Points</b>. Pick Team will not work, because its address has no team number.</li><li>Copy the address of that page. It contains <b>/entry/</b> and a number.</li><li>Paste it above.</li></ol></details>
-    <p className="muted small">FPL Z reads public picks only. It never asks for your FPL password. Your team number is saved only in this browser.</p>
-    <div className="row"><button type="button" onClick={() => go("team")}>Build my squad by hand</button><button type="button" onClick={() => go("market")}>Just browse players</button></div></div></div><div className="pitch ghost" aria-hidden="true">{[1, 3, 5, 2].map((n) => <div className="line" key={n}>{Array.from({ length: n }, (_, i) => <span className="pick" key={i}><Shirt /></span>)}</div>)}<div className="line bench">{[1, 2, 3, 4].map((i) => <span className="pick" key={i}><Shirt /></span>)}</div></div></section>;
+  const { go } = useApp();
+  return <section className="welcome"><h1>Know your best move before every deadline</h1><p className="lead">Paste your FPL link. See your team, then the transfer, captain and lineup to go with.</p><ImportForm label="Load my team" />
+    <details className="more"><summary>Where is my link?</summary><ol className="steps"><li>Open fantasy.premierleague.com in your browser and sign in.</li><li>Tap <b>Points</b>, then copy the address. It has <b>/entry/</b> and a number in it.</li></ol></details>
+    <p className="muted small">Never asks for your FPL password. Your team stays in this browser.</p>
+    <div className="row"><button type="button" onClick={() => go("market")}>Browse players</button><button type="button" onClick={() => go("team")}>Build a team by hand</button></div></section>;
 }
 /** Teams saved before transfers were read get their history once, without the person importing again. */
 export function useHistory() {

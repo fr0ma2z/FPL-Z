@@ -1,10 +1,10 @@
 import "server-only";
 import { readPicked } from "@/lib/entry";
 import type { Picked } from "@/lib/decision";
-import { Bootstrap, Fixtures, History, Live, Picks, Transfers } from "@/lib/fpl-schema";
+import { Bootstrap, Fixtures, History, Live, Picks, Summary, Transfers } from "@/lib/fpl-schema";
 import { buildSnapshot, chipsLeft, estimateFree, readRules, toChips, toFixtures, toHistory, toPlayers, type HistoryMap } from "@/lib/normalize";
 import { saleValue } from "@/lib/rules";
-import type { Snapshot, SourceState } from "@/lib/types";
+import type { PastSeason, Snapshot, SourceState } from "@/lib/types";
 import type { z } from "zod";
 import { demoData } from "@/lib/demo";
 import { cached, getJson, UpstreamError } from "./http";
@@ -42,6 +42,11 @@ export async function liveData(): Promise<Built> {
 }
 export async function data(mode: string | null): Promise<Built> { return mode === "demo" ? demoData(Date.now()) : liveData(); }
 
+/** Earlier seasons from FPL's player page. Expected goals started in 2022/23 and starts with them, so older zeros mean not recorded. */
+export async function pastSeasons(id: number): Promise<PastSeason[]> {
+  const r = await read(`element-summary/${id}/`, Summary, 24 * 60 * MIN);
+  return r.data.history_past.map((h) => { const old = Number(h.season_name.slice(0, 4)) < 2022; return { season: h.season_name, from: h.start_cost, to: h.end_cost, pts: h.total_points, min: h.minutes, starts: old ? null : h.starts, g: h.goals_scored, a: h.assists, cs: h.clean_sheets, bonus: h.bonus, xg: old ? null : h.expected_goals, xa: old ? null : h.expected_assists }; }).reverse();
+}
 export interface EntryImport { gw: number; freeHitSkipped: boolean; squad: { id: number; sell: number; sellEstimated: boolean }[]; bank: number | null; free: number | null; chips: string[] | null; recent: { out: number; in: number; gw: number; time: string }[]; picked: Picked | null; notes: string[] }
 export async function importEntry(id: number): Promise<EntryImport> {
   const { snapshot: s } = await liveData(); const notes: string[] = [];

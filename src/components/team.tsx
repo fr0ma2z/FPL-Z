@@ -3,8 +3,7 @@ import { useMemo, useState } from "react";
 import { checkManager } from "@/lib/decision";
 import { chipsLeft } from "@/lib/normalize";
 import { CHIP_LABEL, POSITIONS, POS_NAME, type ChipName, type Pos } from "@/lib/types";
-import { TeamAnalysis } from "./analysis";
-import { Name, money, plural } from "./bits";
+import { Back, Name, money, plural } from "./bits";
 import { ImportForm } from "./import";
 import { useApp } from "./state";
 const fold = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -16,9 +15,8 @@ export function Team() {
   const full = (pos: Pos) => m.squad.filter((o) => player(o.id)?.pos === pos).length >= s.rules.squad[pos].select;
   const hits = find.trim().length > 1 ? s.players.filter((p) => fold(`${p.name} ${club(p.team).name} ${club(p.team).short}`).includes(fold(find.trim())) && !m.squad.some((o) => o.id === p.id)).slice(0, 8) : [];
   const windows = s.nextGw ? chipsLeft(s.chips, [], s.nextGw) : [];
-  return <><h1>My team</h1>
+  return <><Back to="today">My team</Back><div className="head"><div><h1>Team settings</h1></div></div>
     {saveFailed && <p className="note warn">This browser is blocking storage, so your team will be lost when you close the page.</p>}
-    {m.squad.length === 15 && !problems.length && <TeamAnalysis />}
     <div className="two"><section className="panel"><h2>Import from FPL</h2>{mode === "demo" ? <p>The demo uses an invented squad. Switch to live data to import yours.</p> : <><p>{m.entry ? `Loaded from FPL team ${m.entry}. ${m.origin}. Transfers made since then are private, so change those players below.` : "Paste the link of your FPL Points page. FPL Z never asks for your password."}</p><ImportForm label={m.entry ? "Load another team" : "Load my team"} /></>}</section>
       <section className="panel"><h2>Or add players</h2><label>Search by player or club<input type="search" value={find} onChange={(e) => setFind(e.target.value)} /></label>{find.trim().length > 1 && !hits.length && <p className="muted">No player matches.</p>}<ul className="list">{hits.map((p) => <li key={p.id} className="row between"><Name id={p.id} /><span className="row num">{money(p.cost)}<button type="button" disabled={full(p.pos)} onClick={() => { edit({ squad: [...m.squad, { id: p.id, sell: p.cost }], origin: m.origin || "Added by hand", chips: m.chips.length || m.squad.length ? m.chips : windows }); setFind(""); }}>{full(p.pos) ? `${POS_NAME[p.pos]} full` : "Add"}</button></span></li>)}</ul></section></div>
     <section className="panel"><div className="row between"><h2>{m.squad.length} of 15 players</h2><span className="muted">{m.origin}</span></div>

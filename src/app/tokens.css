@@ -7,8 +7,10 @@
   /* 10 */ --accent: #054861; --accent-ink: #fefffa; --accent-soft: #dfe8e9; --focus: #2b7f9e;
   --ink: #2a2b30; --ink-2: #63646b;
   --bad: #a3271f; --bad-soft: #f8ebe7;
+  /* Meaning colours, used only for fixture difficulty: green easy, grey medium, red hard */
+  --f1: #0a6b3d; --f1-ink: #fefffa; --f2: #2fbf71; --f2-ink: #10261a; --f3: #cbccca; --f3-ink: #2a2b30; --f4: #d42f45; --f4-ink: #fefffa; --f5: #7d1128; --f5-ink: #fefffa; --pitch-line: rgb(254 255 250 / 0.13);
   --font: "Montserrat Variable", Montserrat, system-ui, sans-serif;
-  --t-xs: 0.75rem; --t-s: 0.875rem; --t-m: 1.0625rem; --t-l: 1.1875rem; --t-xl: 1.5rem; --t-2xl: clamp(2rem, 1.5rem + 2vw, 2.75rem); --t-hero: clamp(2.25rem, 1.4rem + 3.4vw, 3.75rem);
+  --t-xs: 0.75rem; --t-s: 0.875rem; --t-m: 1.0625rem; --t-l: 1.1875rem; --t-xl: 1.375rem; --t-2xl: clamp(1.75rem, 1.5rem + 1.2vw, 2.5rem); --t-hero: clamp(2.25rem, 1.4rem + 3.4vw, 3.75rem);
   --r-s: 10px; --r-m: 14px; --r-l: 22px; --r-xl: 32px; --r-full: 999px;
   --shadow: 0 0 0 1px var(--line); --shadow-thumb: 0 1px 3px rgb(42 43 48 / 0.2); --shadow-pop: 0 12px 48px rgb(42 43 48 / 0.22); --scrim: rgb(42 43 48 / 0.45);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1); --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1); --ease-spring: linear(0, 0.21 6%, 0.72 14%, 1.1 22%, 1.2 28%, 1.14 36%, 0.98 48%, 0.95 56%, 0.99 70%, 1.01 80%, 1); --dur-tab: 620ms; --dur-press: 140ms; --dur-hover: 150ms; --dur-seg: 260ms; --dur-sheet: 420ms; --dur-out: 220ms;

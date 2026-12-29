@@ -18,9 +18,8 @@ export function analyse(s: Snapshot, m: Manager): Analysis {
     const l = pool[p.pos], rank = l.filter((x) => x > xp(p)).length + 1, of = Math.max(l.length, rank), notes: string[] = [];
     const flag = p.status !== "a" || (p.chance != null && p.chance < 100);
     if (flag) notes.push(p.news || "Flagged by FPL.");
-    if (!flag && start(p) < SHAKY) notes.push(`${Math.round(start(p) * 100)}% forecast chance of starting.`);
-    const place = `${rank} of ${of} regular ${PLURAL[p.pos]}`;
-    return { p, flag, shaky: start(p) < SHAKY, share: rank / of, r: { id: p.id, xp: xp(p), rank, of, why: [`Ranked ${place}.`, ...notes, ...(p.form != null ? [`Form ${p.form.toFixed(1)}.`] : [])].join(" ") } };
+    if (!flag && start(p) < SHAKY) notes.push(`${Math.round(start(p) * 100)}% chance of starting.`);
+        return { p, flag, shaky: start(p) < SHAKY, share: rank / of, r: { id: p.id, xp: xp(p), rank, of, why: [`${rank} of ${of} ${PLURAL[p.pos]}.`, ...notes].join(" ") } };
   }).sort((a, b) => a.share - b.share);
   const weak = rated.filter((x) => x.flag || x.shaky || x.share > WEAK), strong = rated.filter((x) => !weak.includes(x) && x.share <= STRONG);
   const runs: Run[] = [...new Set(own.map((p) => p.team))].map((club) => {

@@ -8,6 +8,8 @@ export type Verdict = "move" | "wait" | "hold" | "blocked";
 /** Machine-readable decision, as specified in docs/SPEC.md. Every number comes from code. */
 export interface Decision {
   verdict: Verdict; headline: string;
+  /** What a "wait" verdict is waiting for. */
+  wait_for: string | null;
   as_of: string; season: string; deadline: string | null; source_freshness: { name: string; retrieved_at: string | null; stale: boolean }[];
   confidence_basis: string; manager_state_confirmed: boolean; horizon: number[]; projection_version: string;
   moves: { out: number; in: number }[]; hold_points: number | null; plan_points_before_hits: number | null; incremental_hit: number | null; net_gain: number | null;
@@ -37,7 +39,7 @@ export function blockers(s: Snapshot, now: number): string[] {
 export function advise(s: Snapshot, m: Manager, source: Source, gws: number[], now: number, pick?: { out: number; in: number }): Advice {
   const name = (i: number) => s.players.find((p) => p.id === i)?.name ?? `#${i}`, by = new Map(s.players.map((p) => [p.id, p]));
   const base: Decision = {
-    verdict: "blocked", headline: "", as_of: s.asOf, season: s.season, deadline: s.deadline, source_freshness: s.sources.map((x) => ({ name: x.name, retrieved_at: x.retrievedAt, stale: x.stale })),
+    verdict: "blocked", headline: "", wait_for: null, as_of: s.asOf, season: s.season, deadline: s.deadline, source_freshness: s.sources.map((x) => ({ name: x.name, retrieved_at: x.retrievedAt, stale: x.stale })),
     confidence_basis: source === "fplz" ? "FPL Z fixture model, tested on 42 held-out gameweeks" : "FPL's own next-gameweek estimate", manager_state_confirmed: m.confirmed, horizon: gws,
     projection_version: source === "fplz" ? s.forecast.version : "fpl-ep_next", moves: [], hold_points: null, plan_points_before_hits: null, incremental_hit: null, net_gain: null, cash_left_tenths: null,
     xi: [], bench: [], captain: null, vice: null, reasons: [], risks: [], missing_inputs: [], would_change: [], alternatives: [], simulation: null,
@@ -60,6 +62,7 @@ export function advise(s: Snapshot, m: Manager, source: Source, gws: number[], n
   d.reasons.push(top.startsNow ? (top.displaced ? `${pIn.name} would start and ${name(top.displaced)} would drop to the bench.` : `${pIn.name} would take ${pOut.name}'s place in the starting XI.`) : `${pIn.name} would start on your bench in GW${gws[0]}.`);
   if (top.captainChange) d.reasons.push(`Captaincy would move from ${name(top.captainChange.from)} to ${name(top.captainChange.to)}.`);
   if (top.hit) d.reasons.push(`The move costs ${top.hit} points because you have no free transfer left.`);
+  const playing = s.currentGw != null && s.currentGw !== gws[0] && s.fixtures.some((f) => f.gw === s.currentGw && !f.finished);
   const small = top.net > 0 && top.net < MIN_GAIN, flip = !small && top.net > 0 && sim.pBetter < CLEAR_EDGE, close = small || flip, news = doubts.some((p) => p.id === pOut.id || first.xi.includes(p.id)) || pIn.status !== "a" || (pIn.chance != null && pIn.chance < 100);
   if (pIn.chance != null && pIn.chance < 100) d.risks.push(`${pIn.name} is flagged: ${pIn.news || "no detail"}.`);
   const start = s.forecast.players[pIn.id]?.gws[gws[0]]?.pStart; if (start != null && start < 0.7) d.risks.push(`${pIn.name} has a ${Math.round(start * 100)}% modelled chance of starting.`);
@@ -67,7 +70,9 @@ export function advise(s: Snapshot, m: Manager, source: Source, gws: number[], n
   if (doubts.length) d.would_change.push(`Team news on ${doubts.map((p) => p.name).join(", ")}.`);
   if (top.hit && top.gross > 0) d.would_change.push(`With a free transfer the same move would be ${top.gross >= 0 ? "+" : ""}${top.gross.toFixed(1)}.`);
   d.alternatives = options.filter((o) => o !== top && o.move.in !== top.move.in).slice(0, 2).map((o) => ({ ...o.move, net_gain: o.net, cash_left_tenths: o.bank }));
-  d.verdict = top.net <= 0 || close ? "hold" : news ? "wait" : "move";
+  d.verdict = top.net <= 0 || close ? "hold" : news || playing ? "wait" : "move";
+  // Waiting costs nothing while the current gameweek is still being played, and its injuries and minutes can change the answer.
+  if (d.verdict === "wait") d.wait_for = playing ? `Gameweek ${s.currentGw} ends` : "there is team news";
   if (d.verdict !== "hold") Object.assign(d, { xi: top.lineup.xi, bench: top.lineup.bench, captain: top.lineup.captain, vice: top.lineup.vice });
   if (flip) d.reasons.unshift(`${pIn.name} for ${pOut.name} beats keeping your team in only ${Math.round(sim.pBetter * 100)}% of simulations. That is close to a coin flip, so it is not worth a transfer.`);
   // What the person just did comes first when it shaped the answer.
@@ -77,7 +82,7 @@ export function advise(s: Snapshot, m: Manager, source: Source, gws: number[], n
   if (back && !(pick && undone.length)) d.reasons.unshift(`You sold ${pIn.name} in GW${back.gw}, so this would buy the same player back.`);
   if (undone.length) d.reasons.push(pick ? `This would undo a move you made for GW${undone[0].gw}.` : `You brought in ${undone.map((x) => name(x.in)).join(", ")} in the last two gameweeks, so FPL Z does not suggest undoing that.`);
   if (source === "fplz" && pIn.epNext != null && pOut.epNext != null && pIn.epNext < pOut.epNext) d.risks.push(`FPL's own estimate for GW${gws[0]} prefers ${pOut.name} (${pOut.epNext.toFixed(1)}) to ${pIn.name} (${pIn.epNext.toFixed(1)}).`);
-  d.headline = d.verdict === "move" ? `Sell ${pOut.name}, buy ${pIn.name}` : d.verdict === "wait" ? `Wait for team news, then sell ${pOut.name} for ${pIn.name}` : flip ? pick ? "Keep your team: this swap is close to a coin flip" : "Save the transfer: the best swap is close to a coin flip" : small ? "Save the transfer: the best gain is too small to trust" : "Save the transfer: no move beats holding";
+  d.headline = d.verdict === "move" ? `Sell ${pOut.name}, buy ${pIn.name}` : d.verdict === "wait" ? `Wait until ${d.wait_for}, then sell ${pOut.name} for ${pIn.name}` : flip ? pick ? "Keep your team: this swap is close to a coin flip" : "Save the transfer: the best swap is close to a coin flip" : small ? "Save the transfer: the best gain is too small to trust" : "Save the transfer: no move beats holding";
   return { decision: d, hold, options, top };
 }
 

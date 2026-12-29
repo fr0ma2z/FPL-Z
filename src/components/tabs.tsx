@@ -1,6 +1,6 @@
 "use client";
 import { useLayoutEffect, useRef } from "react";
-const ICON: Record<string, string> = { today: "M12 3.500a8.500 8.500 0 1 0 0 17 8.500 8.500 0 0 0 0-17Zm-3.800 8.800 2.600 2.600 5-5.400", team: "m9 4-5 2.500-2 5 3 1.300L6.500 11v9h11v-9l1.500 1.800 3-1.300-2-5L15 4c-.8 2.300-5.200 2.300-6 0Z", market: "M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13Zm4.800 11.300L20.500 20.500", planner: "M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Zm-1 4.500h16M8.500 3.500V7m7-3.500V7", clubs: "M12 3.500 5 6v5.500c0 4.300 2.800 7.300 7 9 4.200-1.700 7-4.700 7-9V6l-7-2.500Z" };
+const ICON: Record<string, string> = { today: "m9 4-5 2.500-2 5 3 1.300L6.500 11v9h11v-9l1.500 1.800 3-1.300-2-5L15 4c-.8 2.300-5.200 2.300-6 0Z", market: "M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13Zm4.800 11.300L20.500 20.500", planner: "M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Zm-1 4.500h16M8.500 3.500V7m7-3.500V7", clubs: "M12 3.500 5 6v5.500c0 4.300 2.800 7.300 7 9 4.200-1.700 7-4.700 7-9V6l-7-2.500Z" };
 /** Bounce of the tab indicator. Response is how fast it moves, in seconds; damping under 1 overshoots, and lower is bouncier. */
 const SPRING = { response: 0.42, damping: 0.58 };
 /** The tab bar. A real spring moves the indicator, so a second tap mid-flight bends its path and keeps its speed. */

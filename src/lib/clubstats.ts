@@ -13,3 +13,6 @@ export function clubStats(clubs: { id: number }[], players: Player[], fixtures: 
   for (const c of Object.values(out)) { c.xg = Math.round(c.xg * 100) / 100; c.xga = Math.round(c.xga * 100) / 100; }
   return out;
 }
+
+/** Club ids in league order: points, goal difference, goals. FPL does not publish deducted points. */
+export const leagueTable = (s: { clubs: { id: number }[]; clubStats: Record<number, ClubStat> }): number[] => s.clubs.map((c) => c.id).sort((a, b) => { const x = s.clubStats[a], y = s.clubStats[b]; return y.w * 3 + y.d - x.w * 3 - x.d || y.gf - y.ga - x.gf + x.ga || y.gf - x.gf || a - b; });
