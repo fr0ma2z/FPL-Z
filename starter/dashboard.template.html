@@ -1,0 +1,94 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Touchline · FPL field notes</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5ef;color:#102e29;font:15px/1.5 system-ui,sans-serif;--green:#006e59;--ink:#102e29;--line:#dae0d9;--hi:#d6fc70}
+main,header>div{width:min(1130px,93%);margin:auto}header{background:var(--ink);color:white}header>div{padding:23px 0 34px}.bar,.row,nav{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.bar{justify-content:space-between}.brand{font-weight:900;letter-spacing:-1px;font-size:25px}.mark{display:inline-block;background:var(--hi);width:18px;height:18px;transform:skew(-18deg);margin-right:10px;box-shadow:inset 5px 0 var(--ink),inset 8px 0 var(--hi),inset 11px 0 var(--ink)}.tag{font-weight:700;letter-spacing:1.6px;text-transform:uppercase;font-size:11px;color:var(--green)}header .tag{color:var(--hi)}
+h1,h2,h3,p{margin:0 0 10px}h1{font-size:clamp(32px,5vw,57px);line-height:1.12;letter-spacing:-.048em;margin:30px 0 8px}h2{font-size:27px;letter-spacing:-1px}h3{font-size:19px}header p{color:#c9dfd9;margin:0}.muted,small{color:#536a66;font-size:13px}small{display:block}
+button,select,input{font:inherit;color:inherit;padding:10px 13px;border:1px solid #b6c7c1;background:#fff;border-radius:8px;max-width:100%}button,select,summary{cursor:pointer}button{font-weight:700}button:hover{background:#e7f5dc}nav{margin:16px 0 25px;padding:0 0 14px;border-bottom:1px solid #cdd6cf;gap:6px}nav button{background:none;border:none}button.active,.cta{background:var(--ink);color:var(--hi)}.cta:hover{background:var(--green);color:white}
+label{display:flex;flex-direction:column;font-size:13px;font-weight:600;gap:5px}input[type=number]{width:140px}.row{align-items:flex-end;margin:16px 0}section{margin:22px 0}article,.panel,.scroll{background:white;border:1px solid var(--line);border-radius:14px;overflow:hidden}article,.panel{padding:20px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:13px;margin:12px 0 23px}.num{font-size:32px;font-weight:800;letter-spacing:-1px}.scroll{overflow-x:auto;margin:12px 0}table{border-collapse:collapse;width:100%;text-align:right;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}th,td{padding:12px 13px;border-bottom:1px solid #e8eeea}th{font-size:12px;color:#435c55;background:#e9eee7}th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:#fff;z-index:1}th:first-child{background:#e9eee7}tr:last-child td{border-bottom:none}td.note{white-space:normal;min-width:180px;text-align:left}.good{color:#067151;font-weight:700}.warning{color:#94371d;font-weight:600}.chip{display:inline-block;border-radius:6px;padding:3px 7px;background:#e3f3de;font-size:13px}.risk{background:#ffebd6;color:#913719}.news{padding:11px 16px;margin:14px 0;background:#fbe7d5;border-left:4px solid #a14b24}summary{font-weight:700}details{padding:13px 0;border-bottom:1px solid var(--line)}footer{padding:30px 0 50px;margin-top:28px;border-top:1px solid var(--line)}.plain{background:none;text-align:left;border:0;padding:0;color:var(--green)}.plain:hover{text-decoration:underline;background:none}dialog{color:inherit;width:min(540px,96%);border:none;border-radius:14px;padding:24px}dialog::backdrop{background:#062d27aa}.line{padding:9px 0;border-bottom:1px solid var(--line)}.call{padding:18px;background:#deefc0;border-radius:10px;margin:18px 0}#box{max-width:100%}.picker{flex:1;min-width:min(230px,100%)}[hidden]{display:none!important}
+@media(max-width:640px){nav button{font-size:14px;padding:8px}h2{font-size:23px}.grid{gap:8px}article{padding:14px}.row{gap:9px}td,th{padding:11px 9px}.bar{gap:5px}header>div{padding-bottom:22px}.num{font-size:27px}nav{margin:10px 0 18px}}
+</style></head><body><header><div><div class="bar"><span class="brand"><i class="mark"></i>Touchline</span><span class="tag" id="event"></span></div><h1>Make the move or hold?</h1><p id="stamp"></p></div></header>
+<main><div id="notice"></div><nav id="nav"><button data-tab="market" class="active">Market</button><button data-tab="moves">Transfer check</button><button data-tab="schedule">Clubs & fixtures</button><button data-tab="europe">Europe</button></nav>
+<section id="market">
+<div class="grid" id="cards"></div><div class="bar"><h2>Player market</h2><span id="count" class="tag"></span></div>
+<div class="row"><input type="search" placeholder="Search player or club" aria-label="Search player or club" id="search"><select id="pos" aria-label="Position"><option value="">All positions</option></select><select aria-label="Availability" id="status"><option value="">All statuses</option><option value="a">Available</option><option value="f">Flagged or unavailable</option></select><select aria-label="Sort" id="sort"><option value="transfers_in_event">Transfers in</option><option value="transfers_out_event">Transfers out</option><option value="net">Net transfers</option><option value="ep_next">FPL forecast</option><option value="total_points">Season points</option><option value="minutes">Minutes</option><option value="expected_goals">xG</option><option value="expected_assists">xA</option><option value="defensive_contribution">Defensive contributions</option></select></div>
+<small>Open a name for more information. In and out are event transfer counts. Other performance stats are season totals. xG and xA mean expected goals and assists.</small><div id="list"></div>
+</section>
+<section id="moves" hidden><h2>One transfer, one gameweek</h2><p id="mode"></p><div class="panel"><div id="roster"></div>
+<form id="form"><div class="row"><label class="picker">Player to sell<select id="out"></select></label><label>Sale value (£m)<input required id="sale" type="number" step="0.1" min="0.1" placeholder="From FPL"></label><label>Bank (£m)<input required id="bank" type="number" step="0.1" min="0" placeholder="0.0"></label><label>Free transfers<input required id="ft" type="number" min="0" max="5" step="1" placeholder="0 to 5"></label><button class="cta">Compare</button></div><small id="hint"></small></form></div><div id="answer" aria-live="polite"></div>
+<p class="muted">Uses FPL’s next-event estimate. Only available, selectable replacements with a listed fixture and estimate qualify. No chips, autosubs, future transfer value or European workload adjustment. Estimates can be wrong.</p></section>
+<section id="schedule" hidden><h2>Results & next six gameweeks</h2><p>Finished PL matches only. Recent form runs oldest to newest. Numbers beside opponents show FPL difficulty from 1 to 5. An asterisk marks a provisional or undated match.</p><div id="clubs"></div></section>
+<section id="europe" hidden><h2>European workload</h2><div id="intl"></div></section>
+<footer class="muted">Private research prototype · Independent of the Premier League and UEFA. Rerun the Python command to refresh. A dash means unavailable or no fixture listed. No transfers are submitted.</footer></main>
+<dialog id="detail"><div class="bar"><span class="tag">Player file</span><button id="close">Close</button></div><div id="file"></div></dialog>
+<script>
+const D=/*DATA*/null;
+/*PLANNER*/
+const $=id=>document.getElementById(id),e=x=>String(x??'—').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;")
+const money=x=>'£'+(x/10).toFixed(1)+'m', num=x=>x==null?'—':Number(x).toLocaleString('en-GB'),signed=x=>(x>0?'+':'')+(x/10).toFixed(1)
+const local=x=>x?new Date(x).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',timeZoneName:'short'}):'TBC'
+const team=p=>D.ts[p.team],who=id=>D.ps.find(p=>p.id==id),full=D.squad.length>0,squad=D.squad.map(who),safe=valid(squad,D.rules,D.limit)
+const name=p=>'<button class="plain" data-player="'+Number(p.id)+'">'+e(p.web_name)+'</button><small>'+e(team(p).short)+' · '+e(D.types[p.element_type])+'</small>'
+const tag=p=>p.status==='a'&&!(p.chance_of_playing_next_round!=null&&p.chance_of_playing_next_round<100)?'<span class="chip">Available</span>':'<span class="chip risk">'+e(p.status.toUpperCase())+' · '+(p.chance_of_playing_next_round==null?'Check':e(p.chance_of_playing_next_round)+'%')+'</span>'
+const table=(heads,rows)=>'<div class="scroll"><table><thead><tr>'+heads.map(x=>'<th>'+e(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'
+const outdated=()=>!D.demo&&(!D.deadline||Date.now()>=Date.parse(D.deadline)||Math.abs(Date.now()-Date.parse(D.at))>3600000)
+const fixtures=(t,w)=>(t.fixtures[w]||[]).map(f=>e(f.opp)+' '+f.venue+' · '+e(f.fdr)+(f.provisional||!f.when?'*':'')).join('<br>')||'—'
+const gs=D.gw?'GW'+D.gw:'No next event'
+$('event').textContent=gs+'  /  '+D.ps.length+' records'
+$('stamp').textContent=D.demo?'OFFLINE DEMO · Fictional figures for testing':'FPL fetched '+local(D.at)+'   ·   Next deadline '+local(D.deadline)
+$('notice').innerHTML=[...D.notice,...(outdated()?['Refresh before planning. This snapshot is over an hour old or the deadline is unavailable or past.']:[])].map(n=>'<div class="news">'+e(n)+'</div>').join('')
+function switchTab(id){for(const b of document.querySelectorAll('nav button')){b.classList.toggle('active',b.dataset.tab===id);$(b.dataset.tab).hidden=b.dataset.tab!==id}}
+$('nav').onclick=a=>{if(a.target.dataset.tab)switchTab(a.target.dataset.tab)}
+function sorted(k,rows=D.ps){return [...rows].sort((a,b)=>(b[k]??-Infinity)-(a[k]??-Infinity)||a.id-b.id)}
+$('cards').innerHTML=[['transfers_in_event','Most bought'],['transfers_out_event','Most sold'],['total_points','Season points leader']].map(([key,label])=>{
+const p=sorted(key)[0];return '<article><div class="bar"><span class="tag">'+label+'</span>'+tag(p)+'</div><div class="num">'+num(p[key])+'</div>'+name(p)+'</article>'}).join('')
+for(const [k,v] of Object.entries(D.types))$('pos').add(new Option(v,k))
+function norm(s){return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()}
+function market(){
+ const ps=sorted($('sort').value,D.ps.filter(p=>norm([p.web_name,team(p).name,team(p).short].join(' ')).includes(norm($('search').value).trim())&&(!$('pos').value||p.element_type==$('pos').value)&&(!$('status').value||($('status').value==='a')===(p.status==='a'))))
+ $('count').textContent=ps.length+' players'
+ $('list').innerHTML=ps.length?table(['Player','Price','In','Out','Net','Owned','Status','FPL xPts','Points','Mins','xG','xA','DC'],ps.map(p=>[name(p),money(p.now_cost),num(p.transfers_in_event),num(p.transfers_out_event),'<span class="'+(p.net<0?'warning':'good')+'">'+(p.net>0?'+':'')+num(p.net)+'</span>',e(p.selected_by_percent)+'%',tag(p),e(p.ep_next),num(p.total_points),num(p.minutes),e(p.expected_goals),e(p.expected_assists),num(p.defensive_contribution)])):'<p>No players match these filters.</p>'
+}
+for(const id of ['pos','status','sort','search'])$(id).oninput=market
+market()
+$('clubs').innerHTML=table(['Club','W–D–L','Goals','CS','Last 5',...D.weeks.map(w=>'GW'+w)],Object.values(D.ts).map(t=>[e(t.name),[t.w,t.d,t.l].join('–'),t.gf+'–'+t.ga,t.cs,e(t.form),...D.weeks.map(w=>fixtures(t,w))]))
+function details(p){
+ $('file').innerHTML='<h2>'+e(p.web_name)+'</h2><p>'+e(team(p).name)+' · '+money(p.now_cost)+' · ID '+p.id+'</p>'+tag(p)+'<p>'+e(p.news||'No FPL news listed')+'</p>'+(p.news_added?'<small>News added '+local(p.news_added)+'</small>':'')+
+ [['Season in / out',num(p.transfers_in)+' / '+num(p.transfers_out)],['Starts / minutes',num(p.starts)+' / '+num(p.minutes)],['Goals / assists',num(p.goals_scored)+' / '+num(p.assists)],['xG / xA',e(p.expected_goals)+' / '+e(p.expected_assists)],['Clean sheets / saves',num(p.clean_sheets)+' / '+num(p.saves)],['Bonus / form',num(p.bonus)+' / '+e(p.form)],['Next FPL projection',e(p.ep_next)],...D.weeks.map(w=>['GW'+w,fixtures(team(p),w)])].map(([k,v])=>'<div class="bar line"><span>'+k+'</span><b>'+v+'</b></div>').join('')+
+ ((!full||squad.includes(p))?'<br><button class="cta" id="use">Compare replacements</button>':'')
+ if($('use'))$('use').onclick=()=>{$('detail').close();switchTab('moves');$('out').value=p.id;changeOut()}
+ $('detail').showModal()
+}
+document.addEventListener('click',a=>{if(a.target.dataset.player)details(who(a.target.dataset.player))})
+$('close').onclick=()=>$('detail').close()
+$('mode').textContent=full?'Squad view · Best legal XI plus double points for the highest projected starter, before and after the move.':'Shortlist only · Assumes this player starts. Ownership, club limits, captain and bench are unchecked. Use --entry or --squad for a squad comparison.'
+if(full){
+ $('roster').innerHTML=safe?'<p>'+e(D.source)+' · '+squad.map(p=>e(p.web_name)).join(', ')+'</p><label><span><input type="checkbox" id="confirm" required> These are my current 15 and I am playing no chip.</span></label>':'<p class="news">Squad incomplete or outside current limits. Supply corrected IDs with --squad.</p>'
+}
+for(const p of (full?squad.filter(Boolean):sorted('transfers_in_event')))$('out').add(new Option(p.web_name+' · '+team(p).short+' · #'+p.id,p.id))
+function changeOut(){
+ const p=who($('out').value);$('sale').value='';$('answer').innerHTML=''
+ if(p)$('hint').textContent='Market price '+money(p.now_cost)+'. Enter the actual selling price shown on your FPL Transfers screen. '+(p.news||'')
+}
+changeOut();$('out').onchange=changeOut
+$('moves').oninput=()=>{$('answer').innerHTML=''}
+$('form').onsubmit=a=>{
+ a.preventDefault()
+ try{
+  if(outdated())throw Error('Refresh FPL data before comparing.')
+  if(full&&(!safe||!$('confirm').checked))throw Error('Confirm your current squad and chip status first.')
+  const p=who($('out').value),cost=k=>Math.round(10*Number($(k).value)),c=compare(D,p,cost('sale'),cost('bank'),Number($('ft').value),full?squad:[])
+  const top=c.rows[0],heading=!top?'No eligible alternative':top.net<=0?'Hold leads or ties':(full?'Highest projected gain · ':'Top shortlist candidate · ')+e(top.p.web_name)
+  $('answer').innerHTML='<div class="call"><h3>'+heading+'</h3>Hold '+(c.before.score/10).toFixed(1)+' pts'+(full?' · Captain '+e(c.before.captain.web_name):'')+' · Additional transfer cost '+c.hit/10+' pts. Net gain is relative to holding.</div>'+
+  (top?table(['Replacement','Price','Next','Gross','Net','Bank left',full?'Captain':'Season starts'],c.rows.slice(0,10).map(r=>[name(r.p),money(r.p.now_cost),fixtures(team(r.p),D.gw),signed(r.gross),'<b>'+signed(r.net)+'</b>',money(r.left),full?e(r.after.captain.web_name):e(r.p.starts)])):'')+
+  (top&&full?'<details><summary>Compare starting lineups</summary><p>Hold · '+c.before.xi.map(x=>e(x.web_name)).join(', ')+'</p><p>First alternative · '+top.after.xi.map(x=>e(x.web_name)).join(', ')+'</p></details>':'')
+ }catch(err){$('answer').textContent=err.message}
+}
+function european(){
+ if(!D.eu)return '<div class="panel"><h3>Provider data unavailable</h3><p>Set API_FOOTBALL_KEY locally and run python3 run.py --europe --minutes. This panel stays empty until coverage is verified.</p></div>'
+ return '<p>API-Football · '+local(D.eu.at)+' · All returned rounds including qualifiers. Scores exclude shoot-outs. Player minutes are shown for the last finished fixture when available. This feed is kept separate from FPL forecasts.</p>'+D.eu.notes.map(n=>'<p>'+e(n)+'</p>').join('')+D.eu.clubs.map(c=>{
+  const last=c.past.at(-1),next=c.future[0],count=fn=>c.past.filter(fn).length
+  return '<details><summary>'+e(c.team)+' · '+c.competition+' · '+[count(m=>m.gf>m.ga),count(m=>m.gf===m.ga),count(m=>m.gf<m.ga)].join('–')+' W–D–L</summary><p>'+(last?'Last · '+local(last.date)+' · '+e(last.opp)+' '+last.venue+' · '+Number(last.gf)+'–'+Number(last.ga):'No completed fixture')+'</p><p>'+(next?'Next · '+local(next.date)+' · '+e(next.opp)+' '+next.venue:'No listed next fixture')+'</p>'+(c.players.length?table(['Last game','Min','G','A'],c.players.map(p=>[e(p.name),num(p.mins),num(p.goals),num(p.assists)])):'<small>No player data loaded.</small>')+'</details>'
+ }).join('')
+}
+$('intl').innerHTML=european()
+</script></body></html>

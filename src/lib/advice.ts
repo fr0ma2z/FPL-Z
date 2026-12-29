@@ -1,0 +1,71 @@
+import { pointsFrom, singles, type Manager, type Option, type Plan, type Source } from "./decision";
+import { comparePlans, type Compared } from "./simulate";
+import { planPoints } from "./decision";
+import type { Snapshot } from "./types";
+
+export type Verdict = "move" | "wait" | "hold" | "blocked";
+/** Machine-readable decision, as specified in docs/SPEC.md. Every number comes from code. */
+export interface Decision {
+  verdict: Verdict; headline: string;
+  as_of: string; season: string; deadline: string | null; source_freshness: { name: string; retrieved_at: string | null; stale: boolean }[];
+  confidence_basis: string; manager_state_confirmed: boolean; horizon: number[]; projection_version: string;
+  moves: { out: number; in: number }[]; hold_points: number | null; plan_points_before_hits: number | null; incremental_hit: number | null; net_gain: number | null;
+  cash_left_tenths: number | null; xi: number[]; bench: number[]; captain: number | null; vice: number | null;
+  reasons: string[]; risks: string[]; missing_inputs: string[]; would_change: string[];
+  alternatives: { out: number; in: number; net_gain: number; cash_left_tenths: number }[];
+  simulation: Compared | null;
+}
+export interface Advice { decision: Decision; hold: Plan | null; options: Option[]; top: Option | null }
+
+/** Forecast gains under this size have not been shown to beat holding, so they never trigger a move. */
+export const MIN_GAIN = 0.5;
+const STALE_MS = 60 * 60 * 1000;
+
+export function blockers(s: Snapshot, now: number): string[] {
+  if (s.mode === "demo") return [];
+  const out: string[] = [];
+  if (!s.nextGw || !s.deadline) out.push("FPL has not published a next deadline.");
+  else if (now >= Date.parse(s.deadline)) out.push("This deadline has passed. Refresh for the next gameweek.");
+  if (s.windowAmbiguous) out.push("FPL is updating between gameweeks. Advice returns once the new window is clear.");
+  if (s.sources.some((x) => x.name.startsWith("FPL") && (x.stale || !x.retrievedAt || now - Date.parse(x.retrievedAt) > STALE_MS))) out.push("The FPL data is more than an hour old or the last refresh failed. Refresh before deciding.");
+  return out;
+}
+
+export function advise(s: Snapshot, m: Manager, source: Source, gws: number[], now: number, pick?: { out: number; in: number }): Advice {
+  const name = (i: number) => s.players.find((p) => p.id === i)?.name ?? `#${i}`, by = new Map(s.players.map((p) => [p.id, p]));
+  const base: Decision = {
+    verdict: "blocked", headline: "", as_of: s.asOf, season: s.season, deadline: s.deadline, source_freshness: s.sources.map((x) => ({ name: x.name, retrieved_at: x.retrievedAt, stale: x.stale })),
+    confidence_basis: source === "fplz" ? "FPL Z fixture model, tested on 42 held-out gameweeks" : "FPL's own next-gameweek estimate", manager_state_confirmed: m.confirmed, horizon: gws,
+    projection_version: source === "fplz" ? s.forecast.version : "fpl-ep_next", moves: [], hold_points: null, plan_points_before_hits: null, incremental_hit: null, net_gain: null, cash_left_tenths: null,
+    xi: [], bench: [], captain: null, vice: null, reasons: [], risks: [], missing_inputs: [], would_change: [], alternatives: [], simulation: null,
+  };
+  const stop = [...blockers(s, now), ...(m.confirmed ? [] : ["Confirm your current squad, selling prices, bank and free transfers first."])];
+  if (stop.length) return { decision: { ...base, headline: stop[0], missing_inputs: stop }, hold: null, options: [], top: null };
+  const { hold, options } = singles(s, m, source, gws, { includeDoubtful: !!pick });
+  const top = pick ? options.find((o) => o.move.out === pick.out && o.move.in === pick.in) ?? null : options[0] ?? null;
+  const first = hold.lineups[gws[0]], d: Decision = { ...base, hold_points: hold.points, xi: first.xi, bench: first.bench, captain: first.captain, vice: first.vice };
+  const doubts = m.squad.filter((o) => { const p = by.get(o.id)!; return p.status !== "a" || (p.chance != null && p.chance < 100); }).map((o) => by.get(o.id)!);
+  for (const p of doubts) d.missing_inputs.push(`${p.name}: ${p.news || "flagged by FPL with no detail"}`);
+  if (source === "fpl") d.risks.push("FPL's estimate covers one gameweek and does not explain its inputs.");
+  d.risks.push("European and cup minutes are not in the forecast.");
+  if (!top) return { decision: { ...d, verdict: "hold", headline: pick ? "That move is not legal with your squad, bank and prices" : "No legal upgrade is available. Hold." }, hold, options, top };
+  const ids = m.squad.map((o) => (o.id === top.move.out ? top.move.in : o.id)), plan = planPoints(ids, gws, pointsFrom(s, source), by, s.rules)!;
+  const sim = comparePlans(s.forecast, s.players, hold.lineups, plan.lineups, top.hit, s.rules, gws.length > 3 ? 2000 : 4000);
+  const useMove = top.net > 0;
+  Object.assign(d, { moves: [top.move], plan_points_before_hits: plan.points, incremental_hit: top.hit, net_gain: top.net, cash_left_tenths: top.bank, simulation: sim });
+  if (useMove) Object.assign(d, { xi: top.lineup.xi, bench: top.lineup.bench, captain: top.lineup.captain, vice: top.lineup.vice });
+  const pIn = by.get(top.move.in)!, pOut = by.get(top.move.out)!;
+  d.reasons.push(top.startsNow ? (top.displaced ? `${pIn.name} starts and ${name(top.displaced)} drops to the bench.` : `${pIn.name} takes ${pOut.name}'s place in the starting XI.`) : `${pIn.name} would start on your bench in GW${gws[0]}.`);
+  if (top.captainChange) d.reasons.push(`Captaincy moves from ${name(top.captainChange.from)} to ${name(top.captainChange.to)}.`);
+  if (top.hit) d.reasons.push(`The move costs ${top.hit} points because you have no free transfer left.`);
+  const close = top.net > 0 && top.net < MIN_GAIN, news = doubts.some((p) => p.id === pOut.id || first.xi.includes(p.id)) || pIn.status !== "a" || (pIn.chance != null && pIn.chance < 100);
+  if (pIn.chance != null && pIn.chance < 100) d.risks.push(`${pIn.name} is flagged: ${pIn.news || "no detail"}.`);
+  const start = s.forecast.players[pIn.id]?.gws[gws[0]]?.pStart; if (start != null && start < 0.7) d.risks.push(`${pIn.name} has a ${Math.round(start * 100)}% modelled chance of starting.`);
+  d.would_change.push(top.net > 0 ? `A drop of ${top.net.toFixed(1)} points in ${pIn.name}'s forecast would make holding better.` : `The gain would need to rise by ${(-top.net).toFixed(1)} points to break even.`);
+  if (doubts.length) d.would_change.push(`Team news on ${doubts.map((p) => p.name).join(", ")}.`);
+  if (top.hit && top.gross > 0) d.would_change.push(`With a free transfer the same move would be ${top.gross >= 0 ? "+" : ""}${top.gross.toFixed(1)}.`);
+  d.alternatives = options.filter((o) => o !== top && o.move.in !== top.move.in).slice(0, 2).map((o) => ({ ...o.move, net_gain: o.net, cash_left_tenths: o.bank }));
+  d.verdict = top.net <= 0 || close ? "hold" : news ? "wait" : "move";
+  d.headline = d.verdict === "move" ? `Sell ${pOut.name}, buy ${pIn.name}` : d.verdict === "wait" ? `Wait for team news, then sell ${pOut.name} for ${pIn.name}` : close ? "Save the transfer: the best gain is too small to trust" : "Save the transfer: no move beats holding";
+  return { decision: d, hold, options, top };
+}

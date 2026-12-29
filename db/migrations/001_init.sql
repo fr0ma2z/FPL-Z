@@ -1,0 +1,14 @@
+-- Everything here is optional: the app runs without a database.
+CREATE TABLE season_rules (season text PRIMARY KEY, rules jsonb NOT NULL, retrieved_at timestamptz NOT NULL);
+CREATE TABLE clubs (season text NOT NULL, id int NOT NULL, code int NOT NULL, name text NOT NULL, short text NOT NULL, PRIMARY KEY (season, id));
+-- code is FPL's identifier that stays the same between seasons; id does not.
+CREATE TABLE players (season text NOT NULL, id int NOT NULL, code int NOT NULL, name text NOT NULL, position smallint NOT NULL CHECK (position BETWEEN 1 AND 4), PRIMARY KEY (season, id));
+CREATE TABLE club_memberships (season text NOT NULL, player_id int NOT NULL, club_id int NOT NULL, valid_from timestamptz NOT NULL, valid_to timestamptz, PRIMARY KEY (season, player_id, valid_from));
+CREATE TABLE id_mappings (season text NOT NULL, provider text NOT NULL, kind text NOT NULL CHECK (kind IN ('club','player')), provider_id bigint NOT NULL, fpl_code int NOT NULL, reviewed_at timestamptz, valid_from date, valid_to date, PRIMARY KEY (season, provider, kind, provider_id));
+CREATE TABLE events (season text NOT NULL, id int NOT NULL, deadline timestamptz, finished boolean NOT NULL, data_checked boolean NOT NULL, PRIMARY KEY (season, id));
+CREATE TABLE fixtures (season text NOT NULL, competition text NOT NULL DEFAULT 'PL', stage text NOT NULL DEFAULT 'league', source text NOT NULL DEFAULT 'fpl', id bigint NOT NULL, event int, home int NOT NULL, away int NOT NULL, home_score int, away_score int, kickoff timestamptz, provisional boolean NOT NULL, finished boolean NOT NULL, retrieved_at timestamptz NOT NULL, PRIMARY KEY (season, source, competition, id));
+CREATE TABLE player_fixture_stats (season text NOT NULL, player_id int NOT NULL, event int NOT NULL, stats jsonb NOT NULL, retrieved_at timestamptz NOT NULL, revision int NOT NULL DEFAULT 1, PRIMARY KEY (season, player_id, event));
+CREATE TABLE player_snapshots (season text NOT NULL, player_id int NOT NULL, event int NOT NULL, taken_at timestamptz NOT NULL, cost int NOT NULL, owned numeric, in_event bigint, out_event bigint, ep_next numeric, price_likelihood numeric, PRIMARY KEY (season, player_id, taken_at));
+CREATE INDEX player_snapshots_time ON player_snapshots (season, taken_at);
+CREATE TABLE availability_reports (season text NOT NULL, player_id int NOT NULL, first_seen timestamptz NOT NULL, status text NOT NULL, chance int, news text NOT NULL, news_added timestamptz, PRIMARY KEY (season, player_id, first_seen));
+CREATE TABLE projections (season text NOT NULL, player_id int NOT NULL, event int NOT NULL, model_version text NOT NULL, made_at timestamptz NOT NULL, available_at timestamptz NOT NULL, xp numeric NOT NULL, p_start numeric NOT NULL, p60 numeric NOT NULL, fpl_ep numeric, PRIMARY KEY (season, player_id, event, model_version, made_at));

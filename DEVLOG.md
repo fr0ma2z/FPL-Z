@@ -1,0 +1,65 @@
+# Development log
+
+For the project owner and ChatGPT to review. Newest entry first.
+
+## 29 December 2026: first working version
+
+### Audit of the starter
+
+The Python starter runs and its tests pass (6 Python tests and the planner checks). Problems found and what was done:
+
+| Finding | Effect | Now |
+| --- | --- | --- |
+| Uses only FPL's one-week estimate | Cannot plan ahead or explain a number | Own fixture model with a breakdown, FPL's estimate kept as a second view |
+| Squad IDs and prices are typed into a terminal | Hard to use on a phone | Import by team ID, search, saved in the browser |
+| Selling prices must be looked up | Easy to get wrong | Worked out from public transfers, then confirmed by the manager |
+| One outgoing player at a time | Best move can be missed | All 15 are searched together |
+| Ignores autosubs, vice-captain and uncertainty | A forecast looks like a promise | 4,000 seeded simulations with both |
+| No forecast was ever tested | No evidence behind advice | Tested on 42 later gameweeks, shown in the app |
+| `europe.py` fails on more than one page | Panel can go empty | All pages are read; domestic cups, stages and extra time added |
+| `demo.py` no longer reproduces the shipped `example.html` byte for byte | Harmless | Starter kept as supplied, with `example.html` regenerated |
+
+### The most important finding
+
+The public archive has an `xP` column that looks like FPL's own past forecast. **It contains the answer.** It was saved after each gameweek, so it already includes that gameweek's points. In 2026-27 it matches 30-day form exactly (correlation 1.00) only when the week being "predicted" is included.
+
+The first backtest used it and FPL's estimate appeared to win by 12 to 21 points a week. Anyone testing against that column will be misled. It was removed and replaced with a form average built only from earlier weeks.
+
+### Evidence
+
+The model was fitted on 2024-25 and tested on 2025-26 (GW4 to 38) and 2026-27 (GW4 to 10). One prior, the rate of defensive contributions, uses 2025-26 because 2024-25 did not record them, so that part is not fully held out in 2025-26.
+
+| Typical error in points (RMSE, lower is better) | 2025-26 | 2026-27 |
+| --- | --- | --- |
+| FPL Z | 2.68 | 2.60 |
+| 30-day form, rebuilt fairly | 2.98 | 2.87 |
+| Last-five average | 3.10 | 2.98 |
+
+| Points a week from 60 random squads | 2025-26 | 2026-27 |
+| --- | --- | --- |
+| Most-bought player | 54.7 | 54.0 |
+| FPL Z | 54.0 | 52.9 |
+| 30-day form | 50.8 | 50.6 |
+| Never transfer | 42.9 | 49.0 |
+
+What this does **not** show:
+
+- FPL Z does not beat following the crowd. Buying the most-bought player was slightly better both times. The archive has no injury flags, so the model was blind to news that crowds acted on. The live app reads those flags, but that is untested.
+- FPL's real estimate has not been beaten, because no honest archive of it exists. `npm run snapshot` starts one.
+- Advice to hold is almost untested: the policy held in only 19 cases.
+- The squads share the same seasons, so they are not 60 independent trials.
+
+The scoring rules were checked by recomputing all 36,319 player scores in the two seasons. None differed.
+
+### Checks run
+
+- 48 unit tests, including the brief's worked example (+2.8 free, −1.2 when paid).
+- 18 browser tests: nine journeys at desktop and phone size.
+- Database migrations, snapshots and the append-only forecast log against a real PostgreSQL server.
+- The whole app on real 2026-27 data up to GW10, replayed by `scripts/archive-server.ts` with dates moved forward. The replay's team import used a made-up entry.
+
+### Not checked
+
+- **The live FPL service.** The build machine's network blocks it, so the app has never read today's data.
+- **Live API-Football.** No key. The adapter is tested on invented responses only.
+- **Data rights** for keeping, publishing or selling anything based on FPL or provider data.

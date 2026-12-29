@@ -1,0 +1,33 @@
+# Decisions and assumptions
+
+| Decision | Why |
+| --- | --- |
+| Next.js, TypeScript, one service | The brief's default. The model and planner run in TypeScript too, so the app and the backtest share the same code |
+| The squad stays in the browser | Privacy. The server sees a team ID only during an import and does not store it |
+| PostgreSQL is optional | The advice needs no history. Keeping FPL data needs permission first |
+| FPL Z forecast is the default | It beat rebuilt form on later seasons. FPL's estimate is one click away |
+| History comes from `event/{gw}/live/` | One request per gameweek for all players, instead of one per player |
+| No advice on data over an hour old, after a deadline, or while FPL switches gameweek | Stale advice is worse than none |
+| A move needs at least 0.5 points | Judgement, not a tested threshold. Smaller gains are treated as noise |
+
+## Model
+
+Start chance is a logistic regression on earlier league starts and minutes. Club strength comes from expected goals, adjusted for opponent and venue, starting from squad price. Player rates are pulled towards the average for their position and price. Points are built up by fixture from FPL's scoring rules.
+
+Assumptions a reader may disagree with:
+
+- FPL's chance of playing is multiplied by the model's chance of starting. A 75% flag is never read as a 75% start.
+- Doubtful with no percentage counts as 50%, and is labelled. Doubt halves each later gameweek.
+- Injured with no return date counts as missing for the whole horizon. A date is used only when FPL's own news states one.
+- In a double gameweek the archive and live feed give one total, so team expected goals are split evenly between the matches.
+- A player's minutes before a mid-season move can still affect their start chance, but not their new club's strength.
+- Saves, defensive contributions and bonus are approximations. Red cards, own goals and penalty saves are not modelled.
+- European and cup minutes are shown but not used. They should earn their place in a test first.
+
+## Rules
+
+Limits, chip windows and scoring are read from FPL's feed when present. Defaults: five saved transfers, four points per extra transfer, 10 defensive contributions for a defender and 12 for a midfielder or forward. A Wildcard or Free Hit keeps saved transfers but does not add one.
+
+## Planner
+
+A beam search over up to two transfers a week. It is approximate, holds prices at today's level and gives leftover free transfers no value. Wildcard and Free Hit squads come from a local search. Chips are valued one at a time.

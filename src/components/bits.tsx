@@ -1,0 +1,24 @@
+"use client";
+import type { ReactNode } from "react";
+import { CHIP_LABEL, POS_NAME, type Fixture, type Player } from "@/lib/types";
+import type { Lineup } from "@/lib/lineup";
+import { useApp } from "./state";
+export { CHIP_LABEL };
+export const money = (t: number) => `£${(t / 10).toFixed(1)}m`;
+export const pt = (x: number | null | undefined) => (x == null ? "–" : x.toFixed(1));
+export const signed = (x: number) => { const r = Math.abs(x) < 0.05 ? 0 : x; return `${r > 0 ? "+" : r < 0 ? "−" : ""}${Math.abs(r).toFixed(1)}`; };
+export const int = (x: number | null | undefined) => (x == null ? "–" : x.toLocaleString("en-GB"));
+export const pct = (x: number) => `${Math.round(x * 100)}%`;
+export const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+export const flagged = (p: Player) => p.status !== "a" || (p.chance != null && p.chance < 100);
+const STATUS: Record<string, string> = { d: "Doubtful", i: "Injured", s: "Suspended", u: "Unavailable", n: "Not available" };
+export function Status({ p }: { p: Player }) { if (!flagged(p)) return null; return <span className={`tag ${p.status === "d" || p.status === "a" ? "warn" : "err"}`}>{STATUS[p.status] ?? "Doubtful"}{p.chance != null && p.chance > 0 ? ` ${p.chance}%` : ""}</span>; }
+export function Name({ id, team = true }: { id: number; team?: boolean }) { const { player, club, open } = useApp(), p = player(id); if (!p) return <>Player {id}</>; return <span className="row" style={{ gap: "0.375rem", flexWrap: "nowrap" }}><button type="button" className="link" onClick={() => open(id)}>{p.name}</button>{team && <span className="muted small">{club(p.team).short} {POS_NAME[p.pos]}</span>}<Status p={p} /></span>; }
+export function fixtureText(fx: Fixture[], team: number, gw: number, short: (id: number) => string): string { const f = fx.filter((x) => x.gw === gw && (x.home === team || x.away === team)); return f.length ? f.map((x) => `${short(x.home === team ? x.away : x.home)} ${x.home === team ? "H" : "A"}${x.kickoff ? "" : " (no date)"}`).join(", ") : "No match"; }
+export function Seg<T extends string | number>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void }) { return <div className="seg" role="group" aria-label={label}>{options.map(([v, t]) => <button type="button" key={v} aria-pressed={v === value} onClick={() => onChange(v)}>{t}</button>)}</div>; }
+export function Pitch({ l, xp, added = [], label }: { l: Lineup; xp: (id: number) => number | null; added?: number[]; label: string }) {
+  const { player, open } = useApp();
+  const cell = (id: number) => { const p = player(id); if (!p) return null; const mark = id === l.captain ? " (C)" : id === l.vice ? " (V)" : ""; return <button type="button" key={id} className={`pick${added.includes(id) ? " new" : ""}`} onClick={() => open(id)}><b>{p.name}{mark}</b><span className="xp num">{pt(xp(id))}</span>{flagged(p) && <Status p={p} />}</button>; };
+  return <section className="pitch" aria-label={label}>{([1, 2, 3, 4] as const).map((pos) => <div className="line" key={pos}>{l.xi.filter((i) => l.pos[i] === pos).map(cell)}</div>)}<div className="line bench" aria-label="Bench">{l.bench.map(cell)}</div></section>;
+}
+export function Table({ label, head, children, tall }: { label: string; head: ReactNode; children: ReactNode; tall?: boolean }) { return <div className={`scroll${tall ? " tall" : ""}`} role="region" aria-label={label} tabIndex={0}><table><thead><tr>{head}</tr></thead><tbody>{children}</tbody></table></div>; }

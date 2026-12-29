@@ -1,0 +1,15 @@
+node_modules/
+.next/
+.data/
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+next-env.d.ts
+test-results/
+playwright-report/
+starter/dashboard.html
+starter/dashboard.html.tmp
+__pycache__/
+*.pyc
+.DS_Store
