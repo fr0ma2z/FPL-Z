@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { bestXi, realisedPoints } from "@/lib/lineup";
 import { DEFAULT_RULES as R, hitCost, matchPoints, nextFree, saleValue } from "@/lib/rules";
 import { buyable, fresh, checkManager, checkSquad, chipOptions, multiPlan, planPoints, pointsFrom, rebuild, singles, type Manager } from "@/lib/decision";
-import { advise, blockers, CLEAR_EDGE, squadLines } from "@/lib/advice";
+import { advise, blockers, CLEAR_EDGE, lineupChanges, settleLineup, squadLines } from "@/lib/advice";
 import { comparePlans, simulateGw } from "@/lib/simulate";
 import { demoData, demoSquad } from "@/lib/demo";
 import { chipsLeft, estimateFree, unscheduled, weekState } from "@/lib/normalize";
@@ -122,6 +122,12 @@ describe("advice", () => {
     expect(singles(s, { ...r, recent: [{ ...r.recent![0], gw: G - 3 }] }, "fplz", [G]).options.some((o) => o.move.in === top.in && o.move.out === top.out)).toBe(true);
   });
   it("says when a suggestion buys back a player sold earlier in the season", () => { const top = singles(s, mgr(), "fplz", [G]).options[0].move, d = advise(s, mgr({ recent: [{ out: 99998, in: mgr().squad.find((o) => o.id !== top.out)!.id, gw: G - 1, time: "" }, { out: top.in, in: 99999, gw: G - 5, time: "" }] }), "fplz", [G], NOW).decision; expect(d.moves[0]).toEqual(top); expect(d.reasons[0]).toMatch(new RegExp(`GW${G - 5}, so this would buy the same player back|coin flip`)); expect(d.reasons.join()).toMatch(/buy the same player back/); });
+  it("pairs lineup changes by position and leaves an unchanged eleven alone", () => { const h = singles(s, mgr(), "fplz", [G]).hold.lineups[G], p = pointsFrom(s, "fplz"), xp = (i: number) => p(i, G)!; expect(lineupChanges(h, h, xp)).toEqual([]); const k = h.bench.find((i) => h.pos[i] === 1)!, was = { ...h, xi: h.xi.map((i) => (h.pos[i] === 1 ? k : i)) }; expect(lineupChanges(was, h, xp)).toEqual([{ in: h.xi.find((i) => h.pos[i] === 1), out: k }]); });
+  it("keeps the manager's pick when a lineup change is a close call", () => {
+    const h = singles(s, mgr(), "fplz", [G]).hold.lineups[G], best = h.xi.find((i) => h.pos[i] === 1)!, k = h.bench.find((i) => h.pos[i] === 1)!, was = { ...h, xi: h.xi.map((i) => (i === best ? k : i)), bench: h.bench.map((i) => (i === k ? best : i)) };
+    const near = settleLineup(was, h, (i) => (i === best ? 3.9 : i === k ? 3.5 : 4)); expect(near.close).toEqual([{ in: best, out: k }]); expect(new Set(near.lineup.xi)).toEqual(new Set(was.xi)); expect(near.lineup.bench).toContain(best); expect(near.lineup.score).toBeCloseTo(h.score - 0.4);
+    const far = settleLineup(was, h, (i) => (i === best ? 4.5 : i === k ? 3.5 : 4)); expect(far.close).toEqual([]); expect(far.lineup).toEqual(h);
+  });
   it("lets a new signing go once FPL flags them", () => { const m = mgr(), id = m.squad[5].id, r = { ...m, recent: [{ out: 99999, in: id, gw: G - 1, time: "" }] }; expect(fresh(s, r, G).bought.has(id)).toBe(true); expect(fresh({ ...s, players: s.players.map((p) => (p.id === id ? { ...p, status: "i" } : p)) }, r, G).bought.has(id)).toBe(false); });
   it("holds when a move is close to a coin flip, and acts only on a clear edge", () => {
     const seen = new Set<string>(); for (const g of gws) for (const o of [mgr(), mgr({ bank: 60 }), mgr({ bank: 0 })]) { const { decision: d, top } = advise(s, o, "fplz", [g], NOW), w = d.simulation!.pBetter; if (d.verdict === "hold") { seen.add("hold"); expect(d.captain).toBe(singles(s, o, "fplz", [g]).hold.lineups[g].captain); } else { seen.add("act"); expect(w).toBeGreaterThanOrEqual(CLEAR_EDGE); expect(top!.net).toBeGreaterThanOrEqual(0.5); } if (/coin flip/.test(d.headline)) { seen.add("flip"); expect(w).toBeLessThan(CLEAR_EDGE); expect(d.verdict).toBe("hold"); } }

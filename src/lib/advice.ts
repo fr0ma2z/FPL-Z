@@ -1,6 +1,7 @@
 import { checkManager, fresh, FRESH_GWS, pointsFrom, singles, type Manager, type Option, type Plan, type Source } from "./decision";
 import { comparePlans, type Compared } from "./simulate";
 import { planPoints } from "./decision";
+import type { Lineup } from "./lineup";
 import type { Snapshot } from "./types";
 
 export type Verdict = "move" | "wait" | "hold" | "blocked";
@@ -87,4 +88,17 @@ export function squadLines(m: Manager, hold: Plan, options: Option[], first: num
   const best = new Map<number, Option>(); for (const o of options) if (!best.has(o.move.out)) best.set(o.move.out, o);
   const top = act && options[0] && options[0].net >= MIN_GAIN ? options[0].move.out : null;
   return m.squad.map((o) => { const b = best.get(o.id) ?? null; return { id: o.id, best: b, starts: hold.lineups[first].xi.includes(o.id), action: m.locks.includes(o.id) ? "locked" : o.id === top ? "swap" : b && b.net >= MIN_GAIN ? "upgrade" : "keep" }; });
+}
+
+/** Who comes into the eleven and for whom. Players in the same position are paired first, best forecast with weakest. */
+export function lineupChanges(was: Lineup, next: Lineup, xp: (id: number) => number): { in: number; out: number }[] {
+  const ins = next.xi.filter((i) => !was.xi.includes(i)).sort((a, b) => xp(b) - xp(a)), outs = was.xi.filter((i) => !next.xi.includes(i)).sort((a, b) => xp(a) - xp(b)), pairs: { in: number; out: number }[] = [];
+  const take = (same: boolean) => { for (const i of [...ins]) { const k = outs.findIndex((o) => !same || was.pos[o] === next.pos[i]); if (k < 0) continue; pairs.push({ in: i, out: outs.splice(k, 1)[0] }); ins.splice(ins.indexOf(i), 1); } };
+  take(true); take(false); return pairs.sort((a, b) => xp(b.in) - xp(b.out) - (xp(a.in) - xp(a.out)));
+}
+/** The best eleven, but close calls between two players in one position stay as the manager picked them. */
+export function settleLineup(was: Lineup, next: Lineup, xp: (id: number) => number): { lineup: Lineup; close: { in: number; out: number }[] } {
+  const close = lineupChanges(was, next, xp).filter((x) => was.pos[x.in] === was.pos[x.out] && xp(x.in) - xp(x.out) < MIN_GAIN && next.bench.includes(x.out) && x.in !== next.captain && x.in !== next.vice);
+  const lineup = close.reduce<Lineup>((l, x) => { const d = xp(x.in) - xp(x.out); return { ...l, xi: l.xi.map((i) => (i === x.in ? x.out : i)), bench: l.bench.map((i) => (i === x.out ? x.in : i)), score: l.score - d, base: l.base - d }; }, next);
+  return { lineup, close };
 }

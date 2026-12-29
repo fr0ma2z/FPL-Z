@@ -10,7 +10,7 @@ import { Record_ } from "./record";
 import { AppState, useApp, type Mode } from "./state";
 import { Tabs } from "./tabs";
 import { Team } from "./team";
-import { Today } from "./today";
+import { Suggest, Today } from "./today";
 const VIEWS: [string, string, () => React.ReactNode][] = [["today", "Today", Today], ["team", "My team", Team], ["market", "Players", Market], ["planner", "Planner", Planner], ["clubs", "Clubs", Clubs], ["record", "Track record", Record_]];
 const EVENT = "fplz:nav", sub = (f: () => void) => { addEventListener("popstate", f); addEventListener(EVENT, f); return () => { removeEventListener("popstate", f); removeEventListener(EVENT, f); }; };
 // The test page sits in a frame that keeps only a plain #view in its address, so the rest of its state stays in memory.
@@ -29,7 +29,7 @@ export function App() {
   const mode = q.mode;
   useEffect(() => { if (!mounted) return; let on = true; const load = async () => { setBusy(true); try { const r = await fetch(`/api/snapshot?mode=${mode}`), j = await r.json(); if (!r.ok) throw new Error(j.error); if (on) { setData({ mode, s: j }); setErr(null); setNow(Date.now()); } } catch (e) { if (on) setErr({ mode, text: e instanceof TypeError ? "The FPL Z server cannot be reached." : e instanceof Error ? e.message : "Unknown error" }); } if (on) setBusy(false); }; void load(); return () => { on = false; }; }, [mode, tick, mounted]);
   const go = useCallback((view: string) => { nav({ view, player: null }); scrollTo(0, 0); }, []), open = useCallback((player: number) => nav({ player }), []), shut = useCallback(() => nav({ player: null }, true), []);
-  const s = data?.mode === mode ? data.s : null, fail = err?.mode === mode ? err.text : null, View = (VIEWS.find(([v]) => v === q.view) ?? VIEWS[0])[2];
+  const s = data?.mode === mode ? data.s : null, fail = err?.mode === mode ? err.text : null, View = (VIEWS.find(([v]) => v === q.view) ?? (q.view === "suggestions" ? ["", "", Suggest] as const : VIEWS[0]))[2];
   return <><header className="top"><div className="wrap"><a className="brand" href="?" onClick={(e) => { e.preventDefault(); go("today"); }}>FPL <b>Z</b></a><Tabs views={VIEWS.map(([v, n]) => [v, n])} view={VIEWS.some(([v]) => v === q.view) ? q.view : "today"} link={(v) => `?view=${v}${mode === "demo" ? "&mode=demo" : ""}`} go={go} /><div className="aside"><a href="?view=record" onClick={(e) => { e.preventDefault(); go("record"); }}>Track record</a></div></div></header>
     <div className="wrap">{!mounted || (!s && !fail) ? <main><div className="skeleton" role="status"><span className="sr">Loading players and fixtures</span></div></main> : !s ? <main><section className="panel" style={{ marginTop: "1rem" }}><h1>Live FPL data is not available</h1><p className="note err">{fail}</p><p>FPL Z will not show advice without real data. You can try again, or look around with invented players.</p><div className="row"><button type="button" className="primary" onClick={() => setTick(tick + 1)} disabled={busy}>{busy ? "Trying" : "Try again"}</button><button type="button" onClick={() => nav({ mode: "demo" })}>Open the demo</button></div></section></main>
       : <AppState key={`${mode}:${s.season}`} s={s} mode={mode} now={PREVIEW ? Date.parse(s.asOf) : now} open={open} go={go}><Bar clock={now} fail={fail} busy={busy} refresh={() => setTick(tick + 1)} /><main><View /></main>{q.player && <PlayerSheet key={q.player} id={q.player} close={shut} />}</AppState>}</div>
