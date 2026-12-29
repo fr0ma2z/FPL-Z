@@ -9,10 +9,9 @@
 
 Next, in order:
 
-1. Run against live FPL and fix whatever the real feed shows.
-2. Apply the owner's visual references.
-3. Record forecasts before every deadline, so FPL's own estimate can be tested fairly.
-4. Review European player mappings, then test whether midweek minutes improve the start forecast.
-5. Test the hold advice and the 0.5 point threshold on past seasons.
+1. Apply the owner's visual references.
+2. Record forecasts before every deadline, so FPL's own estimate can be tested fairly.
+3. Review European player mappings, then test whether midweek minutes improve the start forecast.
+4. Test the hold advice and the 0.5 point threshold on past seasons.
 
 Not started: rank and mini-league context, effective ownership, opt-in push alerts, a screen for reviewing provider mappings.

@@ -58,8 +58,10 @@ The scoring rules were checked by recomputing all 36,319 player scores in the tw
 - Database migrations, snapshots and the append-only forecast log against a real PostgreSQL server.
 - The whole app on real 2026-27 data up to GW10, replayed by `scripts/archive-server.ts` with dates moved forward. The replay's team import used a made-up entry.
 
+- **The live FPL service**, on 29 December before the GW18 deadline. All 691 players' points and minutes, added up from 17 gameweeks, match FPL's season totals. Scoring, chip windows and transfer limits were read from the feed. Public import worked on one public entry, which was not kept. For 340 regular players the forecast averages 2.2 points against FPL's 2.4, with a correlation of 0.78. That is agreement, not proof of accuracy.
+
 ### Not checked
 
-- **The live FPL service.** The build machine's network blocks it, so the app has never read today's data.
+- **Forecast accuracy on live gameweeks.** This starts with GW18.
 - **Live API-Football.** No key. The adapter is tested on invented responses only.
 - **Data rights** for keeping, publishing or selling anything based on FPL or provider data.
