@@ -1,3 +1,4 @@
+/** TEAMS=1,2 also saves those public teams, so their links load without pasting picks. Never commit team numbers. */
 /** Packages the app as a page with a saved copy of live FPL data. Start the app first, then: npx tsx scripts/preview.ts <folder> */
 import { build } from "esbuild";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -11,6 +12,8 @@ async function main() {
   const rows: [number, unknown][] = []; let i = 0;
   await Promise.all(Array.from({ length: 8 }, async () => { while (i < s.players.length) { const p = s.players[i++], r = (await get(`/api/player/${p.id}`)).rows; if (r.length) rows.push([p.id, r]); } }));
   writeFileSync(join(out, "snapshot.json"), JSON.stringify(s)); writeFileSync(join(out, "history.json"), JSON.stringify(Object.fromEntries(rows)));
+  const teams: Record<string, unknown> = {}; for (const id of (process.env.TEAMS ?? "").split(",").filter(Boolean)) teams[id] = await get(`/api/entry/${id}`);
+  writeFileSync(join(out, "teams.json"), JSON.stringify(teams));
   await build({ entryPoints: { app: "src/preview/main.tsx" }, bundle: true, minify: true, outdir: out, format: "iife", target: "es2022", jsx: "automatic", loader: { ".woff2": "dataurl" }, tsconfig: "tsconfig.json", define: { "process.env.NODE_ENV": '"production"', "process.env.NEXT_PUBLIC_PREVIEW": '"1"' } });
   writeFileSync(join(out, "index.html"), `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>FPL Z</title>

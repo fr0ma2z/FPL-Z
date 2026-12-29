@@ -1,32 +1,37 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { parseEntry, popularSquad, readPicks } from "@/lib/entry";
 import { PREVIEW } from "@/lib/save";
 import { chipsLeft } from "@/lib/normalize";
-import type { ChipName } from "@/lib/types";
+import type { Manager } from "@/lib/decision";
+import type { ChipName, Snapshot } from "@/lib/types";
 import type { EntryImport } from "@/server/fpl";
 import { Shirt } from "./bits";
 import { useApp } from "./state";
+const imported = (x: EntryImport, entry: number, s: Snapshot) => (o: Manager): Manager => ({ ...o, squad: x.squad.map(({ id, sell }) => ({ id, sell })), bank: x.bank ?? 0, free: x.free ?? 1, made: 0, chips: (x.chips as ChipName[] | null) ?? (s.nextGw ? chipsLeft(s.chips, [], s.nextGw) : []), confirmed: false, locks: o.locks.filter((i) => x.squad.some((q) => q.id === i)), origin: `Public picks from GW${x.gw}${x.freeHitSkipped ? ", before your Free Hit" : ""}`, entry, gw: x.gw });
 export function useImport() {
   const { s, setM, go } = useApp(), [busy, setBusy] = useState(false), [err, setErr] = useState("");
   const load = async (text: string) => {
     const e = parseEntry(text); if ("error" in e) return setErr(e.error); setErr(""); setBusy(true);
-    try { const r = await fetch(`/api/entry/${e.id}`), j = await r.json(); if (!r.ok) throw new Error(r.status === 404 ? "FPL has no public team with that number, or it has no picks yet." : j.error); const x = j as EntryImport;
-      setM((o) => ({ ...o, squad: x.squad.map(({ id, sell }) => ({ id, sell })), bank: x.bank ?? 0, free: x.free ?? 1, made: 0, chips: (x.chips as ChipName[] | null) ?? (s.nextGw ? chipsLeft(s.chips, [], s.nextGw) : []), confirmed: false, locks: o.locks.filter((i) => x.squad.some((q) => q.id === i)), origin: `Public picks from GW${x.gw}${x.freeHitSkipped ? ", before your Free Hit" : ""}`, entry: e.id, gw: x.gw })); go("today");
+    try { const r = await fetch(`/api/entry/${e.id}`), j = await r.json(); if (!r.ok) throw new Error(r.status === 404 ? "FPL has no public team with that number, or it has no picks yet." : j.error); setM(imported(j as EntryImport, e.id, s)); go("today");
     } catch (x) { setErr(x instanceof TypeError ? "The FPL Z server cannot be reached." : x instanceof Error ? x.message : "The import failed."); } finally { setBusy(false); }
   };
   return { load, busy, err };
 }
-/** The test page cannot reach FPL, so the person opens their public picks and pastes the text. */
+/** The test page cannot reach FPL, so the person opens their public picks and pastes the text. Pasting is enough: nothing else to press. */
 function PasteImport() {
-  const { s, setM, go } = useApp(), [v, setV] = useState(""), [id, setId] = useState<number | null>(null), [text, setText] = useState(""), [err, setErr] = useState(""), gw = s.currentGw ?? 1;
+  const { s, setM, go } = useApp(), [v, setV] = useState(""), [id, setId] = useState<number | null>(null), [err, setErr] = useState(""), [gw, setGw] = useState(s.currentGw ?? 1), step = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (id) step.current?.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }, [id]);
   const put = (squad: { id: number; sell: number }[], bank: number, chips: string[], origin: string, entry?: number) => { setM((o) => ({ ...o, squad: squad.map((x) => ({ id: x.id, sell: x.sell })), bank, free: 1, made: 0, chips: chips as ChipName[], confirmed: false, locks: [], origin, entry, gw })); go("today"); };
-  const load = () => { const r = readPicks(text, gw, s); if ("error" in r) return setErr(r.error); put(r.squad, r.bank ?? 0, r.chips, `Public picks from GW${gw}`, id ?? undefined); };
+  const picks = (t: string) => { if (!t.trim()) return; const r = readPicks(t, gw, s); if ("error" in r) { setErr(r.error); if (r.freeHit && gw > 1) setGw(gw - 1); } else put(r.squad, r.bank ?? 0, r.chips, `Public picks from GW${gw}`, id ?? undefined); };
+  const link = async (t: string) => { if (t.trim().startsWith("{")) return picks(t); const r = parseEntry(t); if ("error" in r) { setId(null); setErr(r.error); } else { setErr(""); try { const x = await fetch(`/api/entry/${r.id}`); if (x.ok) { setM(imported((await x.json()) as EntryImport, r.id, s)); return go("today"); } } catch { /* not saved here, so ask for the picks */ } setId(r.id); } };
   const sample = () => { const q = popularSquad(s); put(q, 1000 - q.reduce((a, x) => a + x.sell, 0), s.nextGw ? chipsLeft(s.chips, [], s.nextGw) : [], "Sample team of the most-owned players"); };
-  return <div className="stack"><form className="row end" noValidate onSubmit={(e) => { e.preventDefault(); const r = parseEntry(v); if ("error" in r) { setId(null); setErr(r.error); } else { setErr(""); setId(r.id); } }}><label style={{ flex: "1 1 260px" }}>FPL team link or number<input value={v} onChange={(e) => setV(e.target.value)} placeholder="fantasy.premierleague.com/entry/…" autoComplete="off" autoCapitalize="none" spellCheck={false} /></label><button className="primary">Load my team</button></form>
-    {id && <div className="stack"><p>This test page cannot reach FPL by itself, so it needs one copy and paste.</p><ol className="steps"><li><a href={`https://fantasy.premierleague.com/api/entry/${id}/event/${gw}/picks/`} target="_blank" rel="noopener noreferrer">Open your Gameweek {gw} picks</a>. You will see a page of plain text.</li><li>Select all of it, copy it and paste it here.</li></ol><label>Text from the FPL page<textarea rows={4} value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} /></label><div><button type="button" className="primary" onClick={load} disabled={!text.trim()}>Show my squad</button></div></div>}
+  return <div className="stack"><form className="row end" noValidate onSubmit={(e) => { e.preventDefault(); void link(v); }}><label style={{ flex: "1 1 260px" }}>FPL team link or number<input value={v} onChange={(e) => setV(e.target.value)} placeholder="fantasy.premierleague.com/entry/…" autoComplete="off" autoCapitalize="none" spellCheck={false} enterKeyHint="go" /></label><button className={id ? undefined : "primary"}>{id ? "Change" : "Load my team"}</button></form>
     <div aria-live="polite">{err && <p className="note err">{err}</p>}</div>
-    <div><button type="button" onClick={sample}>Try it with a sample team</button></div></div>;
+    {id && <div className="onestep" ref={step}><h2>One more step for team {id}</h2><p>This test copy cannot contact FPL, so copy your picks across once.</p>
+      <a className="button primary" href={`https://fantasy.premierleague.com/api/entry/${id}/event/${gw}/picks/`} target="_blank" rel="noopener noreferrer">1. Open my Gameweek {gw} picks</a><p className="small">A page of plain code opens. That is right. Select all of it, copy it and come back here.</p>
+      <label>2. Paste it here<textarea rows={3} value="" placeholder="Your squad appears as soon as you paste" onChange={(e) => picks(e.target.value)} spellCheck={false} autoCapitalize="none" /></label></div>}
+    {!id && <div><button type="button" onClick={sample}>Try it with a sample team</button></div>}</div>;
 }
 export const ImportForm = ({ label }: { label: string }) => (PREVIEW ? <PasteImport /> : <LinkImport label={label} />);
 function LinkImport({ label }: { label: string }) {
@@ -36,7 +41,7 @@ function LinkImport({ label }: { label: string }) {
 export function Welcome() {
   const { go, s } = useApp();
   return <section className="hero welcome"><div className="hero-main"><div><h1>Paste your FPL link to see your team</h1><p>FPL Z loads your 15 players and suggests what to do before the Gameweek {s.nextGw} deadline.</p><ImportForm label="Load my team" />
-    <details><summary>Where do I find my link?</summary><ol className="steps"><li>Sign in on the FPL website and open Points.</li><li>Copy the address of that page. It contains <b>/entry/</b> and a number.</li><li>Paste it above.</li></ol></details>
+    <details open><summary>Where do I find my link?</summary><ol className="steps"><li>Open fantasy.premierleague.com in your browser and sign in. The FPL app does not show the link.</li><li>Tap <b>Points</b>. Pick Team will not work, because its address has no team number.</li><li>Copy the address of that page. It contains <b>/entry/</b> and a number.</li><li>Paste it above.</li></ol></details>
     <p className="muted small">FPL Z reads public picks only. It never asks for your FPL password. Your team number is saved only in this browser.</p>
     <div className="row"><button type="button" onClick={() => go("team")}>Build my squad by hand</button><button type="button" onClick={() => go("market")}>Just browse players</button></div></div></div><div className="pitch ghost" aria-hidden="true">{[1, 3, 5, 2].map((n) => <div className="line" key={n}>{Array.from({ length: n }, (_, i) => <span className="pick" key={i}><Shirt /></span>)}</div>)}<div className="line bench">{[1, 2, 3, 4].map((i) => <span className="pick" key={i}><Shirt /></span>)}</div></div></section>;
 }

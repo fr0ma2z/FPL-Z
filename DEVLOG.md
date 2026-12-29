@@ -91,3 +91,7 @@ The owner asked to try the app without installing it. `scripts/preview.ts` packa
 ## 29 December 2026, redesign
 
 The owner rejected the placeholder look and asked for Apple design, a 60/30/10 colour split, a phone app and a bouncy tab bar. Every screen was restyled phone first with their three colours. On the first Today screen at phone size the measured split is 58% white, 28% gray and 14% blue. Longer screens are mostly white. The app now has a manifest and icons, so it can be added to a home screen once it is hosted. It has not been tried on a real phone.
+
+## 29 December 2026, team links
+
+The owner's FPL link did not load on the test page, because that page cannot contact FPL and its copy step was easy to miss. The step is now a clear panel that loads on paste, and links with no team number get an explanation. `TEAMS=<numbers> npx tsx scripts/preview.ts <folder>` saves chosen public teams with the page so their links load at once. Team numbers stay out of git.

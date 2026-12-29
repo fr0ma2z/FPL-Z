@@ -3,10 +3,10 @@ import { chipsLeft } from "./normalize";
 import type { Snapshot } from "./types";
 export interface PastedPicks { gw: number; freeHitSkipped: boolean; squad: { id: number; sell: number; sellEstimated: boolean }[]; bank: number | null; free: null; chips: string[]; notes: string[] }
 /** Reads the text of FPL's public picks page, for places that cannot reach FPL. Selling prices, free transfers and used chips are not in it. */
-export function readPicks(text: string, gw: number, s: Snapshot): PastedPicks | { error: string } {
+export function readPicks(text: string, gw: number, s: Snapshot): PastedPicks | { error: string; freeHit?: boolean } {
   let j: unknown; try { j = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)); } catch { return { error: "That is not the whole page. Select all the text on the FPL page, copy it and paste it here." }; }
   const r = Picks.safeParse(j); if (!r.success) return { error: "That text has no picks in it. Copy everything from the page the button opens." };
-  if (r.data.active_chip === "freehit") return { error: `You played a Free Hit in Gameweek ${gw}, so those picks were for one week. Add your permanent squad by hand.` };
+  if (r.data.active_chip === "freehit") return { freeHit: true, error: `You played a Free Hit in Gameweek ${gw}, so those picks were for one week only. Open the Gameweek ${gw - 1} picks below and paste those instead.` };
   const by = new Map(s.players.map((p) => [p.id, p])), ids = [...new Set(r.data.picks.map((x) => x.element))]; if (ids.length !== 15 || ids.some((i) => !by.has(i))) return { error: "Those picks are not a full squad from this season." };
   return { gw, freeHitSkipped: false, squad: ids.map((id) => ({ id, sell: by.get(id)!.cost!, sellEstimated: true })), bank: r.data.entry_history?.bank ?? null, free: null, chips: s.nextGw ? chipsLeft(s.chips, [], s.nextGw) : [], notes: [] };
 }
@@ -20,10 +20,11 @@ export function popularSquad(s: Snapshot, budget = 1000): { id: number; sell: nu
 }
 /** Reads an FPL team ID from a pasted link or a plain number. */
 export function parseEntry(text: string): { id: number } | { error: string } {
-  const t = text.trim(); if (!t) return { error: "Paste your FPL team link." };
-  const m = /^(\d{1,10})$/.exec(t) ?? /(?:^|\/)entry\/(\d{1,10})(?:[/?#]|$)/i.exec(t), id = m ? Number(m[1]) : 0;
+  let t = text.trim(); if (!t) return { error: "Paste your FPL team link." }; try { t = decodeURIComponent(t); } catch { /* a stray % is not an encoded link */ }
+  if (/draft\.premierleague/i.test(t)) return { error: "That is an FPL Draft link. FPL Z works with the main Fantasy Premier League game." };
+  const m = /^(?:(?:my\s+)?(?:team\s+)?id\s*[:#]?\s*|#)?(\d{1,10})$/i.exec(t.replace(/(?<=\d)[,. ](?=\d{3}\b)/g, "")) ?? /(?:^|\/)entry\/(\d{1,10})(?:[/?#]|$)/i.exec(t), id = m ? Number(m[1]) : 0;
   if (id > 0) return { id };
-  if (/my-team|\/transfers/i.test(t)) return { error: "That page has no team number in its address. Open the Points page on the FPL site and copy that link." };
+  if (/premierleague\.com/i.test(t) && !/leagues?\//i.test(t)) return { error: "That page has no team number in its address. On the FPL website, tap Points, then copy the address of that page." };
   if (/leagues?\//i.test(t)) return { error: "That is a league link. Open the Points page on the FPL site and copy that link." };
   return { error: "No team number found. The link looks like fantasy.premierleague.com/entry/123456/event/18." };
 }

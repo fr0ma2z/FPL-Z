@@ -13,6 +13,7 @@ window.fetch = async (input, init) => {
     if (p === "/api/snapshot") return json(await snapshot());
     if (p.startsWith("/api/player/")) return json({ rows: (await history())[p.split("/")[3]] ?? [], timeline: null });
     if (p.startsWith("/api/results/")) { const g = Number(p.split("/")[3]), e = (await snapshot()).events.find((x) => x.id === g), h = await history(); return json({ finished: !!e?.finished, final: !!e?.dataChecked, points: Object.fromEntries(Object.entries(h).flatMap(([id, r]) => { const x = r.find((y) => y.gw === g); return x ? [[id, { pts: x.pts, min: x.min }]] : []; })) }); }
+    if (p.startsWith("/api/entry/")) { const x = (await file<Record<string, unknown>>("./teams.json"))[p.split("/")[3]]; return x ? json(x) : json({ error: "This team is not saved in the test copy." }, 404); }
     if (p === "/api/movement") return json({ available: false });
     if (p === "/api/europe") return json({ available: false, reason: "European and cup matches need a data key that has not been added yet." });
   } catch (e) { return json({ error: e instanceof Error ? e.message : "The saved data did not load." }, 502); }

@@ -8,8 +8,8 @@ import type { Fixture, HistRow, Player } from "@/lib/types";
 const s = demoData(Date.parse("2026-12-29T12:00:00Z")).snapshot;
 
 describe("team links", () => {
-  it.each(["123456", " 123456 ", "https://fantasy.premierleague.com/entry/123456/event/18", "fantasy.premierleague.com/entry/123456/history/", "https://fantasy.premierleague.com/entry/123456?x=1"])("reads %s", (t) => expect(parseEntry(t)).toEqual({ id: 123456 }));
-  it.each([["", /Paste/], ["https://fantasy.premierleague.com/my-team", /no team number/], ["https://fantasy.premierleague.com/leagues/99/standings/c", /league link/], ["0", /No team number/], ["hello", /No team number/], ["entry/12345678901234", /No team number/]] as const)("explains %s", (t, e) => { const r = parseEntry(t); expect("error" in r && r.error).toMatch(e); });
+  it.each(["123456", " 123456 ", "https://fantasy.premierleague.com/entry/123456/event/18", "fantasy.premierleague.com/entry/123456/history/", "https://fantasy.premierleague.com/entry/123456?x=1", "123,456", "ID: 123456", "Check my team https://fantasy.premierleague.com/entry/123456/event/18 !", "https://fantasy.premierleague.com/entry/123456%2Fevent%2F18", "https://fantasy.premierleague.com/entry/123456/transfers", "https://fantasy.premierleague.com/en/entry/123456/event/17"])("reads %s", (t) => expect(parseEntry(t)).toEqual({ id: 123456 }));
+  it.each([["", /Paste/], ["https://fantasy.premierleague.com/my-team", /no team number/], ["https://fantasy.premierleague.com/leagues/99/standings/c", /league link/], ["https://fantasy.premierleague.com/", /tap Points/], ["https://draft.premierleague.com/entry/12/event/1", /Draft/], ["0", /No team number/], ["hello", /No team number/], ["entry/12345678901234", /No team number/]] as const)("explains %s", (t, e) => { const r = parseEntry(t); expect("error" in r && r.error).toMatch(e); });
 });
 describe("pasted picks", () => {
   const ids = demoSquad(s).map((o) => o.id), page = (o: object = {}) => JSON.stringify({ active_chip: null, picks: ids.map((element) => ({ element })), entry_history: { bank: 7 }, ...o });

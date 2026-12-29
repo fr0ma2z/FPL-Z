@@ -92,3 +92,4 @@ dialog[open] { opacity: 1; transform: none; @starting-style { opacity: 0; transf
 }
 @media (prefers-reduced-motion: reduce) { button:active:not(:disabled), .button:active { transform: none; } .seg::before, summary::after, .nav svg { transition: none; } dialog, dialog[open] { transform: none; opacity: 0; } dialog[open] { opacity: 1; @starting-style { opacity: 0; transform: none; } } }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) { .top, .nav, .sheet-head { background: var(--surface); backdrop-filter: none; } } @media (prefers-contrast: more) { :root { --control-line: var(--ink-2); --line: var(--control-line); } }
+.onestep { display: grid; gap: 0.875rem; padding: 1.25rem; border-radius: var(--r-l); background: var(--accent-soft); } .onestep .button { color: var(--accent-ink); min-height: 52px; } .welcome .onestep h2 { font-size: var(--t-xl); }
