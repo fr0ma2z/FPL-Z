@@ -49,11 +49,11 @@ export function Today() {
 }
 /** The team as FPL has it. Nothing here comes from the forecast. */
 function Picked() {
-  const { s, m, player, club } = useApp(), p = m.picked!, l = p.lineup, live = p.gw === s.currentGw;
+  const { s, m, player, club, go } = useApp(), p = m.picked!, l = p.lineup, live = p.gw === s.currentGw;
   const under = (id: number) => { const q = player(id)!, f = s.fixtures.filter((x) => x.gw === p.gw && (x.home === q.team || x.away === q.team)), pts = STAT.get("event_points")!.get(q, s);
     if (live && pts != null && f.some((x) => x.started)) return `${pts * (id === l.captain ? p.captainX : 1)} pts`;
     return f.map((x) => `${club(x.home === q.team ? x.away : x.home).short} ${x.home === q.team ? "H" : "A"}`).join(", ") || "No game"; };
-  return <section className="team mine"><div><h1>Your Gameweek {p.gw} team</h1><p>As you picked it on FPL. <b>{player(l.captain)!.name}</b> is captain and <b>{player(l.vice)!.name}</b> is vice. You have {money(m.bank)} in the bank{(m.confirmed || !!m.recent?.length) && <> and {plural(m.free, "free transfer")} for Gameweek {s.nextGw}</>}.</p></div><Pitch l={l} xp={under} label={`Your gameweek ${p.gw} team`} /></section>;
+  return <section className="team mine"><div><h1>Your Gameweek {p.gw} team</h1><p>As you picked it on FPL. <b>{player(l.captain)!.name}</b> is captain and <b>{player(l.vice)!.name}</b> is vice. You have {money(m.bank)} in the bank{(m.confirmed || !!m.recent?.length) && <> and {plural(m.free, "free transfer")} for Gameweek {s.nextGw}</>}.</p><div><button type="button" onClick={() => go("team")}>See the team analysis</button></div></div><Pitch l={l} xp={under} label={`Your gameweek ${p.gw} team`} /></section>;
 }
 function Watch() {
   const { s, m, time } = useApp(), popular = [...s.players].filter((p) => flagged(p) && (p.owned ?? 0) >= 5).sort((a, b) => (b.owned ?? 0) - (a.owned ?? 0)).slice(0, 6), watched = s.players.filter((p) => m.watch.includes(p.id));
