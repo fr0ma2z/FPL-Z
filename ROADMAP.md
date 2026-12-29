@@ -2,7 +2,7 @@
 
 | Stage in the brief | State |
 | --- | --- |
-| 1. Market, confirmed squad, transfer against hold | Built |
+| 1. Market, squad import, transfer against hold | Built |
 | 2. European minutes, price and injury timelines | Built but unproven: European data needs a key, timelines need a database and hourly snapshots |
 | 3. Fixture forecast, multiweek planner, chips | Built. Forecast tested, planner approximate |
 | 4. Alerts and performance reports | Decision review and a calendar reminder are built. Push alerts are not |

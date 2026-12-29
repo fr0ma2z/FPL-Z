@@ -3,11 +3,14 @@
 | Decision | Why |
 | --- | --- |
 | Next.js, TypeScript, one service | The brief's default. The model and planner run in TypeScript too, so the app and the backtest share the same code |
-| The squad stays in the browser | Privacy. The server sees a team ID only during an import and does not store it |
+| The squad stays in the browser | Privacy. The team number is saved there too. The server sees it only during an import and does not store it |
 | PostgreSQL is optional | The advice needs no history. Keeping FPL data needs permission first |
 | FPL Z forecast is the default | It beat rebuilt form on later seasons. FPL's estimate is one click away |
 | History comes from `event/{gw}/live/` | One request per gameweek for all players, instead of one per player |
 | No advice on data over an hour old, after a deadline, or while FPL switches gameweek | Stale advice is worse than none |
+| An imported squad gets advice at once | The owner asked for suggestions straight after the import. Selling prices and free transfers are private on FPL, so the app estimates them and says so until the manager checks them |
+| Horizons are the next 1, 3 and 5 gameweeks | The owner's choice, replacing 1, 3 and 6 from the brief |
+| Club xG is the sum of its players' xG | FPL publishes no club figure. Each club's xGA is its opponents' total |
 | A move needs at least 0.5 points | Judgement, not a tested threshold. Smaller gains are treated as noise |
 
 ## Model

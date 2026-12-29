@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { POS_NAME, type HistRow, type ProjParts } from "@/lib/types";
+import { GROUPS, show, STATS } from "@/lib/stats";
 import { fixtureText, int, money, pct, plural, pt, Seg, Status, Table } from "./bits";
 import { useApp } from "./state";
 const PART: Record<keyof ProjParts, string> = { app: "Playing time", goals: "Goals", assists: "Assists", cs: "Clean sheet", gc: "Goals conceded", saves: "Saves", dc: "Def. contributions", bonus: "Bonus", cards: "Cards" };
@@ -24,6 +25,6 @@ export function PlayerSheet({ id, close }: { id: number; close: () => void }) {
         {err ? <p className="note err">Match history could not be loaded. Close and try again.</p> : !d ? <div className="skeleton" aria-label="Loading match history" /> : !rows.length ? <p className="muted">No matches yet this season.</p> : <><p className="muted">{plural(games, "match").replace("matchs", "matches")}, including any missed. {int(mins)} minutes{mins < 270 ? ", a small sample" : ""}.</p>
           <dl className="facts"><div><dt>Starts</dt><dd>{sum("starts")} of {games}</dd></div><div><dt>Played an hour</dt><dd>{w.filter((r) => r.min / Math.max(1, r.fixtures.length) >= 60).length} of {w.length}</dd></div><div><dt>Points</dt><dd>{sum("pts")}</dd></div><div><dt>xG per 90</dt><dd>{per("xg")}</dd></div><div><dt>xA per 90</dt><dd>{per("xa")}</dd></div><div><dt>Def. contr. per 90</dt><dd>{per("dc")}</dd></div></dl>
           <Table label="Match by match" head={<><th scope="col">GW</th><th scope="col">Match</th><th scope="col">Min</th><th scope="col">Pts</th><th scope="col">G</th><th scope="col">A</th><th scope="col">xG</th><th scope="col">xA</th><th scope="col">CS</th><th scope="col">DC</th><th scope="col">Saves</th><th scope="col">Bonus</th></>}>{w.map((r) => <tr key={r.gw}><th scope="row">{r.gw}</th><td>{fixtureText(s.fixtures, p.team, r.gw, (i) => club(i).short)}</td><td>{r.min ? `${r.min}${r.starts ? "" : " sub"}` : "Did not play"}</td><td>{r.pts}</td><td>{r.g}</td><td>{r.a}</td><td>{r.xg.toFixed(2)}</td><td>{r.xa.toFixed(2)}</td><td>{r.cs}</td><td>{r.dc}</td><td>{r.saves}</td><td>{r.bonus}</td></tr>)}</Table></>}</section>
-      <section className="stack"><h2>Ownership and price</h2><dl className="facts"><div><dt>Owned by</dt><dd>{p.owned == null ? "–" : `${p.owned}%`}</dd></div><div><dt>In this week</dt><dd>{int(p.inEvent)}</dd></div><div><dt>Out this week</dt><dd>{int(p.outEvent)}</dd></div><div><dt>Price since August</dt><dd>{p.costStart == null ? "–" : `${p.costStart > 0 ? "+" : p.costStart < 0 ? "−" : ""}£${Math.abs(p.costStart / 10).toFixed(1)}m`}</dd></div></dl>{jobs.length > 0 && <p>FPL lists {jobs.join(", ")}.</p>}</section>
+      <section className="stack"><h2>Every FPL figure this season</h2>{jobs.length > 0 && <p>FPL lists {jobs.join(", ")}.</p>}{GROUPS.map((gr) => <details key={gr} open={gr === "Expected points" || gr === "Points and value"}><summary>{gr}</summary><dl className="facts">{STATS.filter((x) => x.group === gr).map((x) => <div key={x.key} title={x.help}><dt>{x.label}</dt><dd>{show(x, x.get(p, s))}</dd></div>)}</dl></details>)}</section>
     </div></dialog>;
 }

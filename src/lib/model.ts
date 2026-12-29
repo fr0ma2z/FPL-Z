@@ -4,7 +4,7 @@
  */
 import type { Fixture, Forecast, HistRow, MatchRates, PlayerForecast, Pos, Proj, ProjParts, Rules, SimFix } from "./types";
 import { POSITIONS } from "./types";
-import PARAMS from "./model-params.json";
+import PARAMS from "./model-params.json" with { type: "json" };
 
 export interface PriorLine { base: number; slope: number }
 export interface Params {

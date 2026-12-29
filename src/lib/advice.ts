@@ -1,4 +1,4 @@
-import { pointsFrom, singles, type Manager, type Option, type Plan, type Source } from "./decision";
+import { checkManager, pointsFrom, singles, type Manager, type Option, type Plan, type Source } from "./decision";
 import { comparePlans, type Compared } from "./simulate";
 import { planPoints } from "./decision";
 import type { Snapshot } from "./types";
@@ -39,18 +39,19 @@ export function advise(s: Snapshot, m: Manager, source: Source, gws: number[], n
     projection_version: source === "fplz" ? s.forecast.version : "fpl-ep_next", moves: [], hold_points: null, plan_points_before_hits: null, incremental_hit: null, net_gain: null, cash_left_tenths: null,
     xi: [], bench: [], captain: null, vice: null, reasons: [], risks: [], missing_inputs: [], would_change: [], alternatives: [], simulation: null,
   };
-  const stop = [...blockers(s, now), ...(m.confirmed ? [] : ["Confirm your current squad, selling prices, bank and free transfers first."])];
+  const stop = [...blockers(s, now), ...(m.squad.length ? checkManager(m, by, s.rules) : ["Import your FPL team first."])];
   if (stop.length) return { decision: { ...base, headline: stop[0], missing_inputs: stop }, hold: null, options: [], top: null };
   const { hold, options } = singles(s, m, source, gws, { includeDoubtful: !!pick });
   const top = pick ? options.find((o) => o.move.out === pick.out && o.move.in === pick.in) ?? null : options[0] ?? null;
   const first = hold.lineups[gws[0]], d: Decision = { ...base, hold_points: hold.points, xi: first.xi, bench: first.bench, captain: first.captain, vice: first.vice };
   const doubts = m.squad.filter((o) => { const p = by.get(o.id)!; return p.status !== "a" || (p.chance != null && p.chance < 100); }).map((o) => by.get(o.id)!);
   for (const p of doubts) d.missing_inputs.push(`${p.name}: ${p.news || "flagged by FPL with no detail"}`);
+  if (!m.confirmed) d.missing_inputs.push("Selling prices and free transfers are worked out from public data. Check them on My team.");
   if (source === "fpl") d.risks.push("FPL's estimate covers one gameweek and does not explain its inputs.");
   d.risks.push("European and cup minutes are not in the forecast.");
   if (!top) return { decision: { ...d, verdict: "hold", headline: pick ? "That move is not legal with your squad, bank and prices" : "No legal upgrade is available. Hold." }, hold, options, top };
   const ids = m.squad.map((o) => (o.id === top.move.out ? top.move.in : o.id)), plan = planPoints(ids, gws, pointsFrom(s, source), by, s.rules)!;
-  const sim = comparePlans(s.forecast, s.players, hold.lineups, plan.lineups, top.hit, s.rules, gws.length > 3 ? 2000 : 4000);
+  const sim = comparePlans(s.forecast, s.players, hold.lineups, plan.lineups, top.hit, s.rules, gws.length > 2 ? 2000 : 4000);
   const useMove = top.net > 0;
   Object.assign(d, { moves: [top.move], plan_points_before_hits: plan.points, incremental_hit: top.hit, net_gain: top.net, cash_left_tenths: top.bank, simulation: sim });
   if (useMove) Object.assign(d, { xi: top.lineup.xi, bench: top.lineup.bench, captain: top.lineup.captain, vice: top.lineup.vice });
@@ -68,4 +69,13 @@ export function advise(s: Snapshot, m: Manager, source: Source, gws: number[], n
   d.verdict = top.net <= 0 || close ? "hold" : news ? "wait" : "move";
   d.headline = d.verdict === "move" ? `Sell ${pOut.name}, buy ${pIn.name}` : d.verdict === "wait" ? `Wait for team news, then sell ${pOut.name} for ${pIn.name}` : close ? "Save the transfer: the best gain is too small to trust" : "Save the transfer: no move beats holding";
   return { decision: d, hold, options, top };
+}
+
+export type Action = "swap" | "upgrade" | "keep" | "locked";
+export interface SquadLine { id: number; action: Action; best: Option | null; starts: boolean }
+/** One line per owned player: the best legal replacement, and whether it clears the minimum gain. Only the first is the recommended transfer. */
+export function squadLines(m: Manager, hold: Plan, options: Option[], first: number): SquadLine[] {
+  const best = new Map<number, Option>(); for (const o of options) if (!best.has(o.move.out)) best.set(o.move.out, o);
+  const top = options[0] && options[0].net >= MIN_GAIN ? options[0].move.out : null;
+  return m.squad.map((o) => { const b = best.get(o.id) ?? null; return { id: o.id, best: b, starts: hold.lineups[first].xi.includes(o.id), action: m.locks.includes(o.id) ? "locked" : o.id === top ? "swap" : b && b.net >= MIN_GAIN ? "upgrade" : "keep" }; });
 }

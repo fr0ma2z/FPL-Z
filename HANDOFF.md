@@ -1,6 +1,6 @@
 # Handoff
 
-**State:** first working version, 29 December 2026. See DEVLOG.md for evidence and README.md to run it.
+**State:** second round, 29 December 2026. The first screen imports a team from its FPL link, horizons are the next 1, 3 and 5 gameweeks, and all FPL figures are shown. See DEVLOG.md for evidence and README.md to run it.
 
 **Blockers**
 

@@ -8,6 +8,7 @@ export interface HistRow {
   xg: number; xa: number; xgc: number; cs: number; gc: number; dc: number; saves: number;
   bonus: number; yc: number; pts: number;
 }
+export interface ClubStat { played: number; w: number; d: number; l: number; gf: number; ga: number; cs: number; xg: number; xga: number; form: string }
 export interface Fixture {
   id: number; gw: number | null; home: number; away: number; hs: number | null; as: number | null;
   kickoff: string | null; provisional: boolean; started: boolean; finished: boolean;
@@ -27,6 +28,8 @@ export interface Player {
   starts: number | null; minutes: number | null; points: number | null; form: number | null;
   goals: number | null; assists: number | null; xg: number | null; xa: number | null; xgi: number | null; xgc: number | null;
   cs: number | null; saves: number | null; bonus: number | null; dc: number | null;
+  /** Other published figures, by FPL field name. See stats.ts. */
+  x: Record<string, number>;
   pens: number | null; corners: number | null; freeKicks: number | null;
 }
 export interface GwEvent { id: number; name: string; deadline: string | null; isNext: boolean; isCurrent: boolean; finished: boolean; dataChecked: boolean }
@@ -61,5 +64,5 @@ export interface Snapshot {
   mode: "live" | "demo"; season: string; asOf: string; sources: SourceState[];
   events: GwEvent[]; currentGw: number | null; nextGw: number | null; deadline: string | null;
   windowAmbiguous: boolean;
-  rules: Rules; chips: ChipWindow[]; clubs: Club[]; players: Player[]; fixtures: Fixture[]; forecast: Forecast;
+  rules: Rules; chips: ChipWindow[]; clubs: Club[]; players: Player[]; fixtures: Fixture[]; clubStats: Record<number, ClubStat>; forecast: Forecast;
 }

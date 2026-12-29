@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { bestXi, realisedPoints } from "@/lib/lineup";
 import { DEFAULT_RULES as R, hitCost, matchPoints, nextFree, saleValue } from "@/lib/rules";
 import { checkManager, checkSquad, chipOptions, multiPlan, planPoints, pointsFrom, rebuild, singles, type Manager } from "@/lib/decision";
-import { advise, blockers } from "@/lib/advice";
+import { advise, blockers, squadLines } from "@/lib/advice";
 import { comparePlans, simulateGw } from "@/lib/simulate";
 import { demoData, demoSquad } from "@/lib/demo";
 import { chipsLeft, estimateFree, unscheduled, weekState } from "@/lib/normalize";
@@ -98,7 +98,11 @@ describe("planner and chips", () => {
 });
 describe("advice", () => {
   it("returns every field of the decision contract", () => { const d = advise(s, mgr(), "fplz", [G], NOW).decision; for (const k of "as_of season deadline source_freshness confidence_basis manager_state_confirmed horizon projection_version moves hold_points plan_points_before_hits incremental_hit net_gain cash_left_tenths xi bench captain vice reasons risks missing_inputs alternatives".split(" ")) expect(d).toHaveProperty(k); expect(d.net_gain).toBeCloseTo(d.plan_points_before_hits! - d.hold_points! - d.incremental_hit!); expect(d.xi).toHaveLength(11); });
-  it("blocks unconfirmed squads", () => expect(advise(s, mgr({ confirmed: false }), "fplz", [G], NOW).decision.verdict).toBe("blocked"));
+  it("advises on an imported squad and says what is estimated", () => { const d = advise(s, mgr({ confirmed: false }), "fplz", [G], NOW).decision; expect(d.verdict).not.toBe("blocked"); expect(d.manager_state_confirmed).toBe(false); expect(d.missing_inputs.join()).toMatch(/worked out from public data/); expect(advise(s, mgr({ squad: [] }), "fplz", [G], NOW).decision.verdict).toBe("blocked"); });
+  it("gives every owned player one line and one clear first swap", () => {
+    const m = mgr({ locks: [demoSquad(s)[0].id] }), a = advise(s, m, "fplz", gws.slice(0, 3), NOW), l = squadLines(m, a.hold!, a.options, G); expect(l).toHaveLength(15); expect(l.filter((x) => x.starts)).toHaveLength(11); expect(l[0].action).toBe("locked"); expect(l.filter((x) => x.action === "swap").length).toBeLessThanOrEqual(1);
+    for (const x of l) { if (x.best) expect(x.best.net).toBe(Math.max(...a.options.filter((o) => o.move.out === x.id).map((o) => o.net))); if (x.action === "swap" || x.action === "upgrade") expect(x.best!.net).toBeGreaterThanOrEqual(0.5); }
+  });
   it("blocks stale data, a passed deadline and an unclear window", () => {
     const live: Snapshot = { ...s, mode: "live", sources: [{ name: "FPL players and prices", retrievedAt: new Date(NOW).toISOString(), stale: false, error: null }] };
     expect(blockers(live, NOW)).toEqual([]); expect(blockers(live, NOW + 2 * 3600_000).join()).toMatch(/hour old/); expect(blockers(live, Date.parse(s.deadline!) + 1).join()).toMatch(/passed/); expect(blockers({ ...live, windowAmbiguous: true }, NOW).join()).toMatch(/between gameweeks/); expect(blockers({ ...live, deadline: null }, NOW).join()).toMatch(/not published/);

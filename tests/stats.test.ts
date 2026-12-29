@@ -1,0 +1,23 @@
+import { describe, expect, it } from "vitest";
+import { clubStats } from "@/lib/clubstats";
+import { demoData } from "@/lib/demo";
+import { parseEntry } from "@/lib/entry";
+import { EXTRA_KEYS, show, STAT, STATS, toCsv, xpOver } from "@/lib/stats";
+import type { Fixture, HistRow, Player } from "@/lib/types";
+const s = demoData(Date.parse("2026-12-29T12:00:00Z")).snapshot;
+
+describe("team links", () => {
+  it.each(["123456", " 123456 ", "https://fantasy.premierleague.com/entry/123456/event/18", "fantasy.premierleague.com/entry/123456/history/", "https://fantasy.premierleague.com/entry/123456?x=1"])("reads %s", (t) => expect(parseEntry(t)).toEqual({ id: 123456 }));
+  it.each([["", /Paste/], ["https://fantasy.premierleague.com/my-team", /no team number/], ["https://fantasy.premierleague.com/leagues/99/standings/c", /league link/], ["0", /No team number/], ["hello", /No team number/], ["entry/12345678901234", /No team number/]] as const)("explains %s", (t, e) => { const r = parseEntry(t); expect("error" in r && r.error).toMatch(e); });
+});
+describe("statistics list", () => {
+  it("has unique keys and covers every extra feed field", () => { expect(STAT.size).toBe(STATS.length); for (const k of EXTRA_KEYS) expect(STAT.has(k), k).toBe(true); });
+  it("adds expected points over 1, 3 and 5 gameweeks", () => { expect(s.forecast.gws).toHaveLength(5); const p = s.players[20], x = s.forecast.gws.map((g) => s.forecast.players[p.id].gws[g].xp); expect(xpOver(s, p.id, 1)).toBeCloseTo(x[0]); expect(xpOver(s, p.id, 3)).toBeCloseTo(x[0] + x[1] + x[2]); expect(xpOver(s, p.id, 5)).toBeCloseTo(x.reduce((a, b) => a + b)); });
+  it("shows a missing figure as missing, not zero", () => { const p: Player = { ...s.players[0], xg: null, x: {} }; expect(show(STAT.get("xg")!, STAT.get("xg")!.get(p, s))).toBe("–"); expect(STAT.get("bps")!.get(p, s)).toBeNull(); });
+  it("writes one CSV row a player and disarms formulas", () => { const rows = toCsv([{ ...s.players[0], name: '=A1,"x"' }, s.players[1]], s).split("\r\n"); expect(rows).toHaveLength(3); expect(rows[1]).toContain(`"'=A1,""x"""`); });
+});
+describe("club totals", () => {
+  const f = (id: number, home: number, away: number, hs: number, as: number): Fixture => ({ ...s.fixtures[0], id, gw: id, home, away, hs, as, finished: true, kickoff: `2026-08-0${id}T12:00:00Z` });
+  const h = (g: number, xg: number, fixtures = [g]) => ({ gw: g, xg, fixtures }) as unknown as HistRow, p = (id: number, team: number) => ({ ...s.players[0], id, team });
+  it("adds players' xG and gives it to the opponent as xGA", () => { const r = clubStats([{ id: 1 }, { id: 2 }], [p(1, 1), p(2, 1), p(3, 2)], [f(1, 1, 2, 2, 0), f(2, 2, 1, 1, 1)], new Map([[1, [h(1, 1.2), h(2, 0.5)]], [2, [h(1, 0.3)]], [3, [h(1, 0.4)]]])); expect(r[1]).toMatchObject({ played: 2, w: 1, d: 1, l: 0, gf: 3, ga: 1, cs: 1, xg: 2, xga: 0.4, form: "WD" }); expect(r[2]).toMatchObject({ xg: 0.4, xga: 2, form: "LD" }); });
+});

@@ -18,11 +18,12 @@ Open http://localhost:3000. If live FPL data cannot be reached, the app says so 
 
 | Screen | What it does |
 | --- | --- |
-| Today | Best move against holding, points cost, who drops out, captain change, simulated range, what would change the answer |
-| My team | Import public picks by team ID or build a squad by hand, then confirm selling prices, bank, free transfers and chips |
-| Players | Search, filter, sort and compare. Overview, transfers, attack and defence columns, plus a file for each player |
-| Planner | Transfers, saved transfers and paid moves over 1, 3 or 6 gameweeks, and the value of each chip |
-| Clubs | League results, upcoming matches, blanks and doubles, and European and cup minutes when a key is set |
+| First visit | Paste your FPL team link. Your squad loads and the suggestions follow |
+| Today | Best move against holding, points cost, who drops out, captain change, simulated range, what would change the answer. Suggestions and figures for all 15 of your players |
+| My team | Import public picks by link or build a squad by hand, then check selling prices, bank, free transfers and chips |
+| Players | Search, filter, sort and compare on expected points for the next 1, 3 and 5 gameweeks and every FPL figure. CSV download and a file for each player |
+| Planner | Transfers, saved transfers and paid moves over the next 1, 3 or 5 gameweeks, and the value of each chip |
+| Clubs | League results, xG and xGA, forecast goals, upcoming matches, blanks and doubles, and European and cup minutes when a key is set |
 | Track record | Your saved decisions scored against holding, and the forecast's results on past seasons |
 
 ## Check it

@@ -8,6 +8,8 @@ export interface Manager {
   squad: Owned[]; bank: number; free: number;
   /** Transfers already confirmed this gameweek. Points already spent on them never count against a new move. */
   made: number; chips: ChipName[]; confirmed: boolean; origin: string; locks: number[]; excludes: number[]; watch: number[];
+  /** Public team this squad came from, and the gameweek its picks were published for. */
+  entry?: number; gw?: number;
 }
 export type Points = (id: number, gw: number) => number | null;
 

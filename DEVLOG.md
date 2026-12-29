@@ -65,3 +65,21 @@ The scoring rules were checked by recomputing all 36,319 player scores in the tw
 - **Forecast accuracy on live gameweeks.** This starts with GW18.
 - **Live API-Football.** No key. The adapter is tested on invented responses only.
 - **Data rights** for keeping, publishing or selling anything based on FPL or provider data.
+
+## 29 December 2026, second round
+
+The owner asked for the next 1, 3 and 5 gameweeks, every FPL figure, suggestions, and an FPL link on the first screen.
+
+**Built**
+
+- First screen: paste a team link or number and the squad loads with its suggestions. Links without a team number get an explanation. When a newer gameweek is public, the app offers to reload.
+- Horizons are 1, 3 and 5 everywhere.
+- `src/lib/stats.ts` lists every player figure once. The player table, squad table, player file and CSV download all read it: expected points, total points, xG, xA, xGA, per-90 rates, bonus, ICT, set pieces, transfers and prices.
+- Today suggests transfers, captain, bench order and chip, and gives each of the 15 a keep or swap line.
+- Clubs show xG, xGA and forecast goals for the next 1, 3 and 5.
+
+**Changed on purpose:** an imported squad used to get no advice until confirmed. It now gets advice with a note that selling prices and free transfers are estimates.
+
+**Checks:** 65 unit tests and 22 browser tests pass. On live data before GW18, all 20 clubs' xGA is within about 0.7 of the xGA FPL gives their goalkeepers over 17 matches, no player had a missing figure, and one public team loaded from its link on desktop and phone sizes.
+
+**For ChatGPT to challenge:** single-gameweek gains are often under one point, and in simulation such a move beats holding only about half the time. Should the headline be softer than "Sell X, buy Y" in that case?

@@ -7,7 +7,7 @@ export const Bootstrap = z.object({
   events: z.array(z.object({ id: z.number(), name: z.string(), deadline_time: z.string().nullable(), is_next: z.boolean(), is_current: z.boolean(), finished: z.boolean(), data_checked: z.boolean().default(false) })).min(1),
   teams: z.array(z.object({ id: z.number(), code: z.number(), name: z.string(), short_name: z.string() })).min(2),
   element_types: z.array(z.object({ id: z.number(), squad_select: z.number(), squad_min_play: z.number(), squad_max_play: z.number() })),
-  elements: z.array(z.object({
+  elements: z.array(z.looseObject({
     id: z.number(), code: z.number(), web_name: z.string(), team: z.number(), element_type: z.number(), now_cost: z.number().int(), status: z.string(),
     can_select: z.boolean().optional(), can_transact: z.boolean().optional(), removed: z.boolean().optional(),
     chance_of_playing_next_round: opt, news: text, news_added: z.string().nullish().transform((x) => x ?? null), scout_news_link: text, ep_next: opt, selected_by_percent: opt,

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import bt from "@/lib/backtest.json";
+import bt from "@/lib/backtest.json" with { type: "json" };
 import { review } from "@/lib/review";
 import { POS_NAME, type Pos } from "@/lib/types";
 import { int, pct, plural, pt, signed, Table } from "./bits";

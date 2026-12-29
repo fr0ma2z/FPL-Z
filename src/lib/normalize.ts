@@ -1,6 +1,8 @@
 import type { z } from "zod";
 import type { Bootstrap, Fixtures, History, Live } from "./fpl-schema";
+import { clubStats } from "./clubstats";
 import { forecast } from "./model";
+import { EXTRA_KEYS } from "./stats";
 import { DEFAULT_RULES, DEFAULT_SCORING, nextFree } from "./rules";
 import type { ChipName, ChipWindow, Fixture, HistRow, Player, Pos, Rules, Scoring, Snapshot, SourceState } from "./types";
 
@@ -24,6 +26,7 @@ export const toPlayers = (b: B): Player[] => b.elements.filter((e) => POS.includ
   eligible: e.can_select !== false && e.can_transact !== false && !e.removed, epNext: e.ep_next, owned: e.selected_by_percent, inEvent: e.transfers_in_event, outEvent: e.transfers_out_event, inTotal: e.transfers_in, outTotal: e.transfers_out,
   costEvent: e.cost_change_event, costStart: e.cost_change_start, priceLikelihood: e.price_change_percent, starts: e.starts, minutes: e.minutes, points: e.total_points, form: e.form, goals: e.goals_scored, assists: e.assists, xg: e.expected_goals, xa: e.expected_assists, xgi: e.expected_goal_involvements, xgc: e.expected_goals_conceded,
   cs: e.clean_sheets, saves: e.saves, bonus: e.bonus, dc: e.defensive_contribution, pens: e.penalties_order, corners: e.corners_and_indirect_freekicks_order, freeKicks: e.direct_freekicks_order,
+  x: Object.fromEntries(EXTRA_KEYS.flatMap((k) => { const v = (e as Record<string, unknown>)[k], n = typeof v === "number" ? v : typeof v === "string" && v.trim() ? Number(v) : NaN; return Number.isFinite(n) ? [[k, n]] : []; })),
 }));
 
 export type HistoryMap = Map<number, HistRow[]>;
@@ -45,11 +48,11 @@ export function toChips(b: B): ChipWindow[] { return b.chips.filter((c) => CHIPS
 
 export function buildSnapshot(a: { mode: "live" | "demo"; season: string; now: number; sources: SourceState[]; events: Snapshot["events"]; rules: Rules; chips: ChipWindow[]; clubs: Snapshot["clubs"]; players: Player[]; fixtures: Fixture[]; history: HistoryMap; horizon?: number }): Snapshot {
   const next = a.events.find((e) => e.isNext) ?? null, passed = !!next?.deadline && a.now >= Date.parse(next.deadline);
-  const gws = next ? a.events.filter((e) => e.id >= next.id).slice(0, a.horizon ?? 6).map((e) => e.id) : [];
+  const gws = next ? a.events.filter((e) => e.id >= next.id).slice(0, a.horizon ?? 5).map((e) => e.id) : [];
   const f = gws.length ? forecast({ players: a.players, history: a.history, fixtures: a.fixtures, gws, deadlines: Object.fromEntries(a.events.map((e) => [e.id, e.deadline])), rules: a.rules }) : { version: "none", gws: [], players: {}, matches: {}, trainedOnGws: 0 };
   // Four decimals are plenty for display and halve the download.
   const slim = JSON.parse(JSON.stringify(f, (_, v) => (typeof v === "number" ? Math.round(v * 1e4) / 1e4 : v)));
-  return { mode: a.mode, season: a.season, asOf: new Date(a.now).toISOString(), sources: a.sources, events: a.events, currentGw: a.events.find((e) => e.isCurrent)?.id ?? null, nextGw: next?.id ?? null, deadline: next?.deadline ?? null, windowAmbiguous: passed, rules: a.rules, chips: a.chips, clubs: a.clubs, players: a.players, fixtures: a.fixtures, forecast: slim };
+  return { mode: a.mode, season: a.season, asOf: new Date(a.now).toISOString(), sources: a.sources, events: a.events, currentGw: a.events.find((e) => e.isCurrent)?.id ?? null, nextGw: next?.id ?? null, deadline: next?.deadline ?? null, windowAmbiguous: passed, rules: a.rules, chips: a.chips, clubs: a.clubs, players: a.players, fixtures: a.fixtures, clubStats: clubStats(a.clubs, a.players, a.fixtures, a.history), forecast: slim };
 }
 
 /** Free transfers for the next gameweek, rebuilt from public history. An estimate the manager must confirm. */
