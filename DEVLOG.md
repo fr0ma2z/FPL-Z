@@ -95,3 +95,15 @@ The owner rejected the placeholder look and asked for Apple design, a 60/30/10 c
 ## 29 December 2026, team links
 
 The owner's FPL link did not load on the test page, because that page cannot contact FPL and its copy step was easy to miss. The step is now a clear panel that loads on paste, and links with no team number get an explanation. `TEAMS=<numbers> npx tsx scripts/preview.ts <folder>` saves chosen public teams with the page so their links load at once. Team numbers stay out of git.
+
+## 29 December 2026, advice that reversed a fresh transfer
+
+The owner had just made a transfer and the headline told them to reverse it, on a 52% simulated edge. The app read past transfers only to work out selling prices. Two rules now apply: a transfer from the last two gameweeks is not undone, and a headline move must win at least 55% of simulations as well as gain half a point. When a rule changes the answer, the screen says which one. Teams saved in a browser before this change fetch their history once.
+
+To check whether forecast gains are real, 19,584 past swaps from random squads were scored against actual results, 16,487 in 2025/26 and 3,097 in 2026/27.
+
+- In 2025/26, forecast and actual gains were close up to 4 points. Above 4 the forecast was too high (5.9 forecast, 4.6 actual).
+- In 2026/27, the 291 swaps forecast above 4 points lost 3.1 points on average. The sample is small and one or two gameweeks can drive it.
+- In 2025/26, swaps that recent form disagreed with gained 1.2 points against a forecast of 2.1. In 2026/27 they gained 2.9 against 2.2, with a wide margin of error. This is not settled, so the screen warns when FPL's own estimate disagrees and does not block the move.
+
+The test was a one-off script and the 55% line was not tuned on it.

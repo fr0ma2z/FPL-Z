@@ -12,6 +12,9 @@
 | Horizons are the next 1, 3 and 5 gameweeks | The owner's choice, replacing 1, 3 and 6 from the brief |
 | Club xG is the sum of its players' xG | FPL publishes no club figure. Each club's xGA is its opponents' total |
 | A move needs at least 0.5 points | Judgement, not a tested threshold. Smaller gains are treated as noise |
+| A headline move must also win at least 55% of simulations | Judgement. A larger forecast gain can still be close to a coin flip. Ties count against moving |
+| A transfer from the last two gameweeks is not undone | The manager has just decided it. The app does not suggest selling the new player, unless FPL flags them, or buying back the old one. The planner follows the same rule, and any pair can still be compared by hand |
+| Free transfers, bank and chips come from public FPL history | FPL publishes them for past deadlines. Only transfers made since the last deadline stay private |
 
 ## Model
 

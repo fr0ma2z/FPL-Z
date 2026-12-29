@@ -4,12 +4,15 @@ import { POSITIONS, type ChipName, type ChipWindow, type Player, type Rules, typ
 
 export type Source = "fplz" | "fpl";
 export interface Owned { id: number; /** Confirmed selling price, tenths. */ sell: number }
+export interface Transfer { out: number; in: number; gw: number; time: string }
 export interface Manager {
   squad: Owned[]; bank: number; free: number;
   /** Transfers already confirmed this gameweek. Points already spent on them never count against a new move. */
   made: number; chips: ChipName[]; confirmed: boolean; origin: string; locks: number[]; excludes: number[]; watch: number[];
   /** Public team this squad came from, and the gameweek its picks were published for. */
   entry?: number; gw?: number;
+  /** Public transfers from recent gameweeks, newest first. */
+  recent?: Transfer[];
 }
 export type Points = (id: number, gw: number) => number | null;
 
@@ -55,23 +58,30 @@ export interface Option {
   /** The starter who loses a place. Null when the outgoing player was the one who started. */
   displaced: number | null; startsNow: boolean; captainChange: { from: number; to: number } | null;
 }
+/** A transfer counts as fresh for the two gameweeks after the one it was made for. */
+export const FRESH_GWS = 2;
+/** Suggestions never sell a player just bought, unless FPL now flags them, and never buy back one just sold. */
+export function fresh(s: Snapshot, m: Manager, gw: number): { bought: Set<number>; sold: Set<number> } {
+  const t = (m.recent ?? []).filter((x) => gw - x.gw <= FRESH_GWS), by = new Map(s.players.map((p) => [p.id, p]));
+  return { bought: new Set(t.map((x) => x.in).filter((i) => { const p = by.get(i); return !!p && buyable(p); })), sold: new Set(t.map((x) => x.out)) };
+}
 export const buyable = (p: Player) => p.eligible && p.status === "a" && (p.chance == null || p.chance >= 100);
 
 /** Every legal single transfer, exhaustively, against holding. */
-export function singles(s: Snapshot, m: Manager, source: Source, gws: number[], opts: { includeDoubtful?: boolean } = {}): { hold: Plan; options: Option[]; unscored: number[] } {
+export function singles(s: Snapshot, m: Manager, source: Source, gws: number[], opts: { includeDoubtful?: boolean; includeFresh?: boolean } = {}): { hold: Plan; options: Option[]; unscored: number[] } {
   const players = new Map(s.players.map((p) => [p.id, p])), errors = checkManager(m, players, s.rules);
   if (errors.length) throw new Error(errors[0]);
   const pts = pointsFrom(s, source), ids = m.squad.map((o) => o.id);
   const unscored = ids.filter((i) => gws.some((g) => pts(i, g) == null));
   const hold = planPoints(ids, gws, pts, players, s.rules);
   if (!hold) throw new Error(`No ${source === "fpl" ? "FPL" : "FPL Z"} estimate for ${unscored.map((i) => players.get(i)!.name).join(", ")}. The squad cannot be scored.`);
-  const hit = hitCost(m.free, 1, s.rules.hit), first = gws[0], options: Option[] = [], before = hold.lineups[first];
+  const hit = hitCost(m.free, 1, s.rules.hit), first = gws[0], options: Option[] = [], before = hold.lineups[first], f = opts.includeFresh ? null : fresh(s, m, first);
   if (s.rules.transferCap != null && m.made >= s.rules.transferCap) return { hold, options, unscored };
   const counts = new Map<number, number>(); for (const i of ids) { const t = players.get(i)!.team; counts.set(t, (counts.get(t) ?? 0) + 1); }
   for (const o of m.squad) {
-    if (m.locks.includes(o.id)) continue; const po = players.get(o.id)!;
+    if (m.locks.includes(o.id) || f?.bought.has(o.id)) continue; const po = players.get(o.id)!;
     for (const p of s.players) {
-      if (p.pos !== po.pos || ids.includes(p.id) || m.excludes.includes(p.id) || p.cost > o.sell + m.bank) continue;
+      if (p.pos !== po.pos || ids.includes(p.id) || m.excludes.includes(p.id) || f?.sold.has(p.id) || p.cost > o.sell + m.bank) continue;
       if (!(opts.includeDoubtful ? p.eligible : buyable(p))) continue;
       if ((counts.get(p.team) ?? 0) - (po.team === p.team ? 1 : 0) >= s.rules.clubLimit) continue;
       const next = planPoints(ids.map((i) => (i === o.id ? p.id : i)), gws, pts, players, s.rules); if (!next) continue;
@@ -113,9 +123,9 @@ export function multiPlan(s: Snapshot, m: Manager, gws: number[], cfg = { beam: 
   const line = (ids: number[], gw: number) => { const k = `${gw}|${[...ids].sort((a, b) => a - b).join()}`; let l = cache.get(k); if (!l) { l = bestXi(ids.map((id) => ({ id, pos: players.get(id)!.pos, xp: pts(id, gw) ?? 0 })), s.rules); cache.set(k, l); searched++; } return l; };
   const ahead = (sq: Owned[], from: number) => gws.slice(from).reduce((a, g) => a + line(sq.map((o) => o.id), g).score, 0);
   const swaps = (sq: Owned[], bank: number, from: number) => {
-    const res: { squad: Owned[]; bank: number; move: Move; v: number }[] = [], ids = new Set(sq.map((o) => o.id));
-    for (const o of sq) { if (m.locks.includes(o.id)) continue; const po = players.get(o.id)!;
-      for (const p of cand) { if (p.pos !== po.pos || ids.has(p.id) || p.cost > o.sell + bank) continue;
+    const res: { squad: Owned[]; bank: number; move: Move; v: number }[] = [], ids = new Set(sq.map((o) => o.id)), f = fresh(s, m, gws[from]);
+    for (const o of sq) { if (m.locks.includes(o.id) || f.bought.has(o.id)) continue; const po = players.get(o.id)!;
+      for (const p of cand) { if (p.pos !== po.pos || ids.has(p.id) || f.sold.has(p.id) || p.cost > o.sell + bank) continue;
         if (sq.filter((q) => q.id !== o.id && players.get(q.id)!.team === p.team).length >= s.rules.clubLimit) continue;
         const gain = gws.slice(from).reduce((a, g) => a + (pts(p.id, g) ?? 0) - (pts(o.id, g) ?? 0), 0); if (gain <= 0) continue;
         res.push({ squad: sq.map((q) => (q.id === o.id ? { id: p.id, sell: p.cost } : q)), bank: bank + o.sell - p.cost, move: { out: o.id, in: p.id }, v: gain }); } }

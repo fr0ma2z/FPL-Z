@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { bestXi, realisedPoints } from "@/lib/lineup";
 import { DEFAULT_RULES as R, hitCost, matchPoints, nextFree, saleValue } from "@/lib/rules";
-import { checkManager, checkSquad, chipOptions, multiPlan, planPoints, pointsFrom, rebuild, singles, type Manager } from "@/lib/decision";
-import { advise, blockers, squadLines } from "@/lib/advice";
+import { buyable, fresh, checkManager, checkSquad, chipOptions, multiPlan, planPoints, pointsFrom, rebuild, singles, type Manager } from "@/lib/decision";
+import { advise, blockers, CLEAR_EDGE, squadLines } from "@/lib/advice";
 import { comparePlans, simulateGw } from "@/lib/simulate";
 import { demoData, demoSquad } from "@/lib/demo";
 import { chipsLeft, estimateFree, unscheduled, weekState } from "@/lib/normalize";
@@ -100,7 +100,7 @@ describe("advice", () => {
   it("returns every field of the decision contract", () => { const d = advise(s, mgr(), "fplz", [G], NOW).decision; for (const k of "as_of season deadline source_freshness confidence_basis manager_state_confirmed horizon projection_version moves hold_points plan_points_before_hits incremental_hit net_gain cash_left_tenths xi bench captain vice reasons risks missing_inputs alternatives".split(" ")) expect(d).toHaveProperty(k); expect(d.net_gain).toBeCloseTo(d.plan_points_before_hits! - d.hold_points! - d.incremental_hit!); expect(d.xi).toHaveLength(11); });
   it("advises on an imported squad and says what is estimated", () => { const d = advise(s, mgr({ confirmed: false }), "fplz", [G], NOW).decision; expect(d.verdict).not.toBe("blocked"); expect(d.manager_state_confirmed).toBe(false); expect(d.missing_inputs.join()).toMatch(/worked out from public data/); expect(advise(s, mgr({ squad: [] }), "fplz", [G], NOW).decision.verdict).toBe("blocked"); });
   it("gives every owned player one line and one clear first swap", () => {
-    const m = mgr({ locks: [demoSquad(s)[0].id] }), a = advise(s, m, "fplz", gws.slice(0, 3), NOW), l = squadLines(m, a.hold!, a.options, G); expect(l).toHaveLength(15); expect(l.filter((x) => x.starts)).toHaveLength(11); expect(l[0].action).toBe("locked"); expect(l.filter((x) => x.action === "swap").length).toBeLessThanOrEqual(1);
+    const m = mgr({ locks: [demoSquad(s)[0].id] }), a = advise(s, m, "fplz", gws.slice(0, 3), NOW), l = squadLines(m, a.hold!, a.options, G, a.decision.verdict !== "hold"); expect(l).toHaveLength(15); expect(l.filter((x) => x.starts)).toHaveLength(11); expect(l[0].action).toBe("locked"); expect(l.filter((x) => x.action === "swap").length).toBeLessThanOrEqual(1);
     for (const x of l) { if (x.best) expect(x.best.net).toBe(Math.max(...a.options.filter((o) => o.move.out === x.id).map((o) => o.net))); if (x.action === "swap" || x.action === "upgrade") expect(x.best!.net).toBeGreaterThanOrEqual(0.5); }
   });
   it("blocks stale data, a passed deadline and an unclear window", () => {
@@ -108,6 +108,24 @@ describe("advice", () => {
     expect(blockers(live, NOW)).toEqual([]); expect(blockers(live, NOW + 2 * 3600_000).join()).toMatch(/hour old/); expect(blockers(live, Date.parse(s.deadline!) + 1).join()).toMatch(/passed/); expect(blockers({ ...live, windowAmbiguous: true }, NOW).join()).toMatch(/between gameweeks/); expect(blockers({ ...live, deadline: null }, NOW).join()).toMatch(/not published/);
   });
   it("advises holding when the best move only loses points", () => { const e = example(), d = advise(e.s, { ...e.m, free: 0 }, "fpl", [G], NOW).decision; expect(d.net_gain).toBeCloseTo(-1.2); expect(d.verdict).toBe("hold"); expect(d.captain).toBe(12); });
-  it("recommends the same move when it is free", () => { const e = example(), d = advise(e.s, e.m, "fpl", [G], NOW).decision; expect(d.verdict).toBe("move"); expect(d.net_gain).toBeCloseTo(2.8); });
+  it("recommends the same move when it is free", () => { const e = example(), d = advise(e.s, e.m, "fpl", [G], NOW).decision; expect(d.net_gain).toBeCloseTo(2.8);
+    // The simulation runs on FPL Z's own forecast, so FPL's number alone is not enough when the two disagree.
+    expect(d.verdict).toBe(d.simulation!.pBetter < CLEAR_EDGE ? "hold" : "move");
+    const f = e.s.forecast, sure = structuredClone(f), match = Object.values(f.matches).find((x) => x.gw === G && (x.home === 6 || x.away === 6))!; sure.players[16].sim[G] = [{ ...Object.values(f.players).find((p) => p.sim[G]?.length)!.sim[G][0], fixture: match.id, pStart: 1, p60s: 1, goalShare: 0.9 }];
+    const b = advise({ ...e.s, forecast: sure }, e.m, "fpl", [G], NOW).decision; expect(b.verdict).toBe("move"); expect(b.headline).toMatch(/^Sell/);
+  });
+  it("never suggests undoing a fresh transfer, but still compares it when asked", () => {
+    const m = mgr({ free: 2 }), top = singles(s, m, "fplz", [G]).options.find((o) => buyable(s.players.find((p) => p.id === o.move.out)!))!.move, r = mgr({ free: 2, recent: [{ out: top.in, in: top.out, gw: G - 1, time: "2026-12-28T17:00:00Z" }] });
+    const a = advise(s, r, "fplz", [G], NOW); expect(a.options.some((o) => o.move.in === top.in || o.move.out === top.out)).toBe(false); expect(a.decision.reasons.join()).toMatch(/does not suggest undoing/);
+    const p = advise(s, r, "fplz", [G], NOW, top); expect(p.top!.move).toEqual(top); expect(p.decision.reasons.join()).toMatch(/would undo a move you made/);
+    const plan = multiPlan(s, r, [G, G + 1]).best.weeks.flatMap((w) => w.moves); expect(plan.some((x) => x.in === top.in || x.out === top.out)).toBe(false);
+    expect(singles(s, { ...r, recent: [{ ...r.recent![0], gw: G - 3 }] }, "fplz", [G]).options.some((o) => o.move.in === top.in && o.move.out === top.out)).toBe(true);
+  });
+  it("lets a new signing go once FPL flags them", () => { const m = mgr(), id = m.squad[5].id, r = { ...m, recent: [{ out: 99999, in: id, gw: G - 1, time: "" }] }; expect(fresh(s, r, G).bought.has(id)).toBe(true); expect(fresh({ ...s, players: s.players.map((p) => (p.id === id ? { ...p, status: "i" } : p)) }, r, G).bought.has(id)).toBe(false); });
+  it("holds when a move is close to a coin flip, and acts only on a clear edge", () => {
+    const seen = new Set<string>(); for (const g of gws) for (const o of [mgr(), mgr({ bank: 60 }), mgr({ bank: 0 })]) { const { decision: d, top } = advise(s, o, "fplz", [g], NOW), w = d.simulation!.pBetter; if (d.verdict === "hold") { seen.add("hold"); expect(d.captain).toBe(singles(s, o, "fplz", [g]).hold.lineups[g].captain); } else { seen.add("act"); expect(w).toBeGreaterThanOrEqual(CLEAR_EDGE); expect(top!.net).toBeGreaterThanOrEqual(0.5); } if (/coin flip/.test(d.headline)) { seen.add("flip"); expect(w).toBeLessThan(CLEAR_EDGE); expect(d.verdict).toBe("hold"); } }
+    expect([...seen].sort()).toEqual(["act", "flip", "hold"]);
+  });
+  it("counts free transfers through a season with hits, chips and rolled weeks", () => { const t = [0, 0, 2, 0, 3, 1, 1, 1, 1, 2, 1, 1, 9, 9, 0, 0, 2, 1]; expect(estimateFree({ current: t.map((n, i) => ({ event: i + 1, event_transfers: n })), chips: [{ name: "freehit", event: 13 }, { name: "wildcard", event: 14 }] }, 5)).toBe(2); });
   it("scores a plan the same way twice", () => { const p = pointsFrom(s, "fplz"), by = new Map(s.players.map((q) => [q.id, q])), ids = demoSquad(s).map((o) => o.id); expect(planPoints(ids, gws, p, by, s.rules)!.points).toBe(planPoints(ids, gws, p, by, s.rules)!.points); });
 });
