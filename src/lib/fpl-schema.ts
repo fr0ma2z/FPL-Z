@@ -28,6 +28,6 @@ export const Live = z.object({ elements: z.array(z.object({
   stats: z.object({ minutes: num, goals_scored: num, assists: num, clean_sheets: num, goals_conceded: num, saves: num, bonus: num, yellow_cards: num, total_points: num, starts: opt, expected_goals: opt, expected_assists: opt, expected_goals_conceded: opt, defensive_contribution: opt }),
   explain: z.array(z.object({ fixture: z.number() })).default([]),
 })) });
-export const Picks = z.object({ active_chip: z.string().nullable(), picks: z.array(z.object({ element: z.number() })), entry_history: z.object({ bank: z.number() }).nullish() });
+export const Picks = z.object({ active_chip: z.string().nullable(), picks: z.array(z.object({ element: z.number(), position: z.number().nullish(), multiplier: z.number().nullish(), is_captain: z.boolean().nullish(), is_vice_captain: z.boolean().nullish() })), entry_history: z.object({ bank: z.number() }).nullish() });
 export const History = z.object({ current: z.array(z.object({ event: z.number(), event_transfers: z.number() })), chips: z.array(z.object({ name: z.string(), event: z.number() })).default([]) });
 export const Transfers = z.array(z.object({ element_in: z.number(), element_in_cost: z.number(), element_out: z.number(), event: z.number(), time: z.string() }));

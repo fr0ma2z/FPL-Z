@@ -14,6 +14,11 @@ describe("team links", () => {
 describe("pasted picks", () => {
   const ids = demoSquad(s).map((o) => o.id), page = (o: object = {}) => JSON.stringify({ active_chip: null, picks: ids.map((element) => ({ element })), entry_history: { bank: 7 }, ...o });
   it("reads the page text, even with stray text around it", () => { const r = readPicks(`x ${page()} y`, 17, s); expect(r).toMatchObject({ gw: 17, bank: 7 }); if ("squad" in r) expect(r.squad.map((o) => o.id)).toEqual(ids); });
+  it("keeps the eleven, bench order, captain and vice exactly as picked", () => {
+    const own = [...ids].reverse(), picks = own.map((element, i) => ({ element, position: i + 1, multiplier: i === 4 ? 3 : i < 11 ? 1 : 0, is_captain: i === 4, is_vice_captain: i === 2 })), r = readPicks(page({ picks: [...picks].sort((a, b) => a.element - b.element) }), 17, s);
+    if (!("squad" in r)) throw new Error(r.error); expect(r.picked).toMatchObject({ gw: 17, captainX: 3, lineup: { xi: own.slice(0, 11), bench: own.slice(11), captain: own[4], vice: own[2] } });
+    const none = readPicks(page(), 17, s); expect("squad" in none && none.picked).toBeNull();
+  });
   it.each([["", /whole page/], ['{"picks":', /whole page/], ["{}", /no picks/], [page({ active_chip: "freehit" }), /Free Hit/], [page({ picks: [{ element: ids[0] }] }), /full squad/]] as const)("explains bad text %#", (t, e) => { const r = readPicks(t, 17, s); expect("error" in r && r.error).toMatch(e); });
 });
 it("builds a legal sample team", () => { const q = popularSquad(s), left = 1000 - q.reduce((a, o) => a + o.sell, 0); expect(q).toHaveLength(15); expect(left).toBeGreaterThanOrEqual(0); expect(checkManager({ squad: q, bank: left, free: 1, made: 0, chips: [], confirmed: false, origin: "", locks: [], excludes: [], watch: [] }, new Map(s.players.map((x) => [x.id, x])), s.rules)).toEqual([]); });

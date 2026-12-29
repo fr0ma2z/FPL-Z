@@ -2,6 +2,7 @@
 import { useMemo, useState } from "react";
 import { advise, squadLines } from "@/lib/advice";
 import { pointsFrom } from "@/lib/decision";
+import { STAT } from "@/lib/stats";
 import { flagged, Name, Pitch, Seg, Shirt, Status, int, money, pct, plural, pt, signed } from "./bits";
 import { NewWeek, Welcome } from "./import";
 import { SquadTable, Suggestions } from "./squad";
@@ -20,14 +21,17 @@ export function Today() {
   const lines = squadLines(m, hold!, options, gws[0], d.verdict !== "hold" && !out), pts = pointsFrom(s, source), g = gws[0], lineup = d.verdict !== "hold" && top ? top.lineup : hold!.lineups[g], incoming = top ? player(top.move.in) : null, already = log.some((e) => e.gw === g && e.headline === d.headline && e.forecastNet === d.net_gain);
   const save = () => addLog({ id: crypto.randomUUID(), savedAt: new Date().toISOString(), gw: g, verdict: d.verdict, headline: d.headline, out: top ? player(top.move.out)!.name : null, in: incoming?.name ?? null, hit: d.incremental_hit ?? 0, forecastNet: d.net_gain, source: d.projection_version, hold: hold!.lineups[g], plan: top?.lineup ?? null });
   const act = d.verdict !== "hold" && !!top, o = top ? player(top.move.out)! : null;
-  return <><NewWeek />
+  const mine = m.picked, held = new Set(m.squad.map((x) => x.id)), was = mine?.lineup, names = (l: number[]) => l.map((i) => player(i)!.name).join(", ");
+  const starts = was ? lineup.xi.filter((i) => !was.xi.includes(i)) : act ? [top!.move.in] : [], drops = was ? was.xi.filter((i) => !lineup.xi.includes(i)) : [];
+  const same = !!was && was.xi.every((i) => held.has(i)), kept = same ? was!.xi.reduce((a, i) => a + (pts(i, g) ?? 0), pts(was!.captain, g) ?? 0) : null, Verdict = was ? "h2" : "h1";
+  return <><NewWeek />{mine && <Picked />}
     <section className="hero"><div className="hero-main" aria-live="polite">
       <Seg label="Gameweeks compared" value={source === "fpl" ? 1 : h} options={source === "fpl" ? [[1, `GW${g}`]] : [[1, `GW${g}`], [3, "Next 3"], [5, "Next 5"]]} onChange={setH} />
-      <div><h1 className="verdict">{d.headline}</h1>
+      <div><Verdict className="verdict">{d.headline}</Verdict>
         {top && <div className="swap"><div className="gone"><Shirt id={o!.id} /><p><span className="muted small">{act ? "Out" : "Closest swap, out"}</span><b>{o!.name}</b></p></div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6" /></svg><div><Shirt id={incoming!.id} on={act} /><p><span className="muted small">In</span><b>{incoming!.name}</b></p></div></div>}
         {top && <p className="gain"><b>{signed(top.net)}</b><span>expected points against keeping your team, {gws.length > 1 ? `next ${gws.length} gameweeks` : `Gameweek ${g}`}</span></p>}</div>
       <div><div className="row"><button type="button" className="primary" onClick={save} disabled={already}>{already ? "Saved to your record" : "Save this decision"}</button><button type="button" onClick={() => go("planner")}>Plan ahead</button></div></div>
-    </div><Pitch l={lineup} xp={(i) => pts(i, g)} added={act ? [top.move.in] : []} label={`Best XI for gameweek ${g}`} /></section>
+    </div><div className="team"><div><h2>Suggested Gameweek {g} team</h2>{was ? <p>{starts.length ? <>Start <b>{names(starts)}</b>. {act ? "Bench or sell" : "Bench"} <b>{names(drops)}</b>.</> : `The same eleven as Gameweek ${mine.gw}.`} {lineup.captain === was.captain ? `${player(lineup.captain)!.name} stays captain.` : `Captain ${player(lineup.captain)!.name} instead of ${player(was.captain)?.name}.`}{kept != null && ` Forecast ${pt(lineup.score)} points, against ${pt(kept)} for your Gameweek ${mine.gw} eleven.`}</p> : <p>The strongest eleven from {act ? "your squad after the move" : "your squad"}.</p>}</div><Pitch l={lineup} xp={(i) => pts(i, g)} added={starts} label={`Suggested team for gameweek ${g}`} /></div></section>
     <h2>Suggestions for your squad</h2>
     <div className="three"><section className="panel"><h3>{act ? "Why make this move" : "Why keep your team"}</h3>
       {top && <><p>{d.reasons.join(" ")}</p><dl className="sum"><div><dt>Keep your team</dt><dd>{pt(hold!.points)}</dd></div><div><dt>{incoming!.name} for {o!.name}</dt><dd>{pt(d.plan_points_before_hits)}</dd></div><div><dt>Change</dt><dd>{signed(top.gross)}</dd></div><div><dt>Transfer cost</dt><dd>{top.hit ? `−${top.hit}.0` : "Free"}</dd></div><div className="total"><dt>Net gain</dt><dd className={top.net > 0 ? "good" : "bad"}>{signed(top.net)}</dd></div></dl>
@@ -40,8 +44,16 @@ export function Today() {
     <Watch />
     <div className="row between"><Seg label="Forecast used" value={source} options={[["fplz", "FPL Z forecast"], ["fpl", "FPL estimate"]]} onChange={setSource} /></div>
     {!!m.recent?.length && <p className="muted small">Your last transfers: {m.recent.slice(0, 3).map((x) => `${player(x.out)?.name ?? "a former player"} to ${player(x.in)?.name ?? "a former player"} for GW${x.gw}`).join(", ")}.</p>}
-    <p className="muted small">Deadline {time(s.deadline)}. {m.origin}. {money(m.bank)} in the bank and {plural(m.free, "free transfer")}{m.confirmed ? "" : ", worked out from your FPL history"}.</p>
+    <p className="muted small">Deadline {time(s.deadline)}. {m.origin}. {money(m.bank)} in the bank and {plural(m.free, "free transfer")}{m.confirmed ? "" : m.recent?.length ? ", worked out from your FPL history" : ", a guess until you check it on My team"}.</p>
   </>;
+}
+/** The team as FPL has it. Nothing here comes from the forecast. */
+function Picked() {
+  const { s, m, player, club } = useApp(), p = m.picked!, l = p.lineup, live = p.gw === s.currentGw;
+  const under = (id: number) => { const q = player(id)!, f = s.fixtures.filter((x) => x.gw === p.gw && (x.home === q.team || x.away === q.team)), pts = STAT.get("event_points")!.get(q, s);
+    if (live && pts != null && f.some((x) => x.started)) return `${pts * (id === l.captain ? p.captainX : 1)} pts`;
+    return f.map((x) => `${club(x.home === q.team ? x.away : x.home).short} ${x.home === q.team ? "H" : "A"}`).join(", ") || "No game"; };
+  return <section className="team mine"><div><h1>Your Gameweek {p.gw} team</h1><p>As you picked it on FPL. <b>{player(l.captain)!.name}</b> is captain and <b>{player(l.vice)!.name}</b> is vice. You have {money(m.bank)} in the bank{(m.confirmed || !!m.recent?.length) && <> and {plural(m.free, "free transfer")} for Gameweek {s.nextGw}</>}.</p></div><Pitch l={l} xp={under} label={`Your gameweek ${p.gw} team`} /></section>;
 }
 function Watch() {
   const { s, m, time } = useApp(), popular = [...s.players].filter((p) => flagged(p) && (p.owned ?? 0) >= 5).sort((a, b) => (b.owned ?? 0) - (a.owned ?? 0)).slice(0, 6), watched = s.players.filter((p) => m.watch.includes(p.id));

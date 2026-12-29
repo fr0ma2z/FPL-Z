@@ -4,6 +4,7 @@ import { POSITIONS, type ChipName, type ChipWindow, type Player, type Rules, typ
 
 export type Source = "fplz" | "fpl";
 export interface Owned { id: number; /** Confirmed selling price, tenths. */ sell: number }
+export interface Picked { gw: number; captainX: number; lineup: Lineup }
 export interface Transfer { out: number; in: number; gw: number; time: string }
 export interface Manager {
   squad: Owned[]; bank: number; free: number;
@@ -11,7 +12,9 @@ export interface Manager {
   made: number; chips: ChipName[]; confirmed: boolean; origin: string; locks: number[]; excludes: number[]; watch: number[];
   /** Public team this squad came from, and the gameweek its picks were published for. */
   entry?: number; gw?: number;
-  /** Public transfers from recent gameweeks, newest first. */
+  /** The team FPL published for the last deadline, shown exactly as picked. */
+  picked?: Picked;
+  /** This season's public transfers, newest first. */
   recent?: Transfer[];
 }
 export type Points = (id: number, gw: number) => number | null;

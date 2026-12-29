@@ -1,14 +1,22 @@
 import { Picks } from "./fpl-schema";
 import { chipsLeft } from "./normalize";
+import type { z } from "zod";
+import type { Picked } from "./decision";
 import type { Snapshot } from "./types";
-export interface PastedPicks { gw: number; freeHitSkipped: boolean; squad: { id: number; sell: number; sellEstimated: boolean }[]; bank: number | null; free: null; chips: string[]; notes: string[] }
+/** The team exactly as FPL published it: first eleven, bench order, captain and vice. Null if FPL left any of that out. */
+export function readPicked(p: z.infer<typeof Picks>, gw: number, s: Snapshot): Picked | null {
+  const by = new Map(s.players.map((x) => [x.id, x.pos])), l = [...p.picks].sort((a, b) => (a.position ?? 0) - (b.position ?? 0)), c = l.find((x) => x.is_captain), v = l.find((x) => x.is_vice_captain);
+  if (l.length !== 15 || !c || !v || l.some((x) => !by.has(x.element) || x.position == null)) return null;
+  const ids = l.map((x) => x.element); return { gw, captainX: Math.max(2, c.multiplier ?? 2), lineup: { xi: ids.slice(0, 11), bench: ids.slice(11), captain: c.element, vice: v.element, score: 0, base: 0, pos: Object.fromEntries(ids.map((i) => [i, by.get(i)!])) } };
+}
+export interface PastedPicks { gw: number; freeHitSkipped: boolean; squad: { id: number; sell: number; sellEstimated: boolean }[]; bank: number | null; free: null; chips: string[]; picked: Picked | null; notes: string[] }
 /** Reads the text of FPL's public picks page, for places that cannot reach FPL. Selling prices, free transfers and used chips are not in it. */
 export function readPicks(text: string, gw: number, s: Snapshot): PastedPicks | { error: string; freeHit?: boolean } {
   let j: unknown; try { j = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)); } catch { return { error: "That is not the whole page. Select all the text on the FPL page, copy it and paste it here." }; }
   const r = Picks.safeParse(j); if (!r.success) return { error: "That text has no picks in it. Copy everything from the page the button opens." };
   if (r.data.active_chip === "freehit") return { freeHit: true, error: `You played a Free Hit in Gameweek ${gw}, so those picks were for one week only. Open the Gameweek ${gw - 1} picks below and paste those instead.` };
   const by = new Map(s.players.map((p) => [p.id, p])), ids = [...new Set(r.data.picks.map((x) => x.element))]; if (ids.length !== 15 || ids.some((i) => !by.has(i))) return { error: "Those picks are not a full squad from this season." };
-  return { gw, freeHitSkipped: false, squad: ids.map((id) => ({ id, sell: by.get(id)!.cost!, sellEstimated: true })), bank: r.data.entry_history?.bank ?? null, free: null, chips: s.nextGw ? chipsLeft(s.chips, [], s.nextGw) : [], notes: [] };
+  return { gw, freeHitSkipped: false, squad: ids.map((id) => ({ id, sell: by.get(id)!.cost!, sellEstimated: true })), bank: r.data.entry_history?.bank ?? null, free: null, chips: s.nextGw ? chipsLeft(s.chips, [], s.nextGw) : [], picked: readPicked(r.data, gw, s), notes: [] };
 }
 /** A legal squad of the most-owned fit players, so the test page can be tried without a team. */
 export function popularSquad(s: Snapshot, budget = 1000): { id: number; sell: number }[] {

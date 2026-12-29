@@ -1,4 +1,6 @@
 import "server-only";
+import { readPicked } from "@/lib/entry";
+import type { Picked } from "@/lib/decision";
 import { Bootstrap, Fixtures, History, Live, Picks, Transfers } from "@/lib/fpl-schema";
 import { buildSnapshot, chipsLeft, estimateFree, readRules, toChips, toFixtures, toHistory, toPlayers, type HistoryMap } from "@/lib/normalize";
 import { saleValue } from "@/lib/rules";
@@ -40,7 +42,7 @@ export async function liveData(): Promise<Built> {
 }
 export async function data(mode: string | null): Promise<Built> { return mode === "demo" ? demoData(Date.now()) : liveData(); }
 
-export interface EntryImport { gw: number; freeHitSkipped: boolean; squad: { id: number; sell: number; sellEstimated: boolean }[]; bank: number | null; free: number | null; chips: string[] | null; recent: { out: number; in: number; gw: number; time: string }[]; notes: string[] }
+export interface EntryImport { gw: number; freeHitSkipped: boolean; squad: { id: number; sell: number; sellEstimated: boolean }[]; bank: number | null; free: number | null; chips: string[] | null; recent: { out: number; in: number; gw: number; time: string }[]; picked: Picked | null; notes: string[] }
 export async function importEntry(id: number): Promise<EntryImport> {
   const { snapshot: s } = await liveData(); const notes: string[] = [];
   let gw = s.currentGw; if (!gw) throw new UpstreamError("No gameweek has been played yet, so there are no public picks. Add your 15 by hand.", null, false);
@@ -51,10 +53,10 @@ export async function importEntry(id: number): Promise<EntryImport> {
   const by = new Map(s.players.map((x) => [x.id, x])), bought = new Map<number, number>();
   const fh = new Set(h?.data.chips.filter((c) => c.name === "freehit").map((c) => c.event));
   for (const x of [...(t?.data ?? [])].sort((a, b) => a.time.localeCompare(b.time))) if (!fh.has(x.event)) bought.set(x.element_in, x.element_in_cost);
-  const recent = (t?.data ?? []).filter((x) => !fh.has(x.event) && x.event >= (s.nextGw ?? gw) - 3).sort((a, b) => b.time.localeCompare(a.time)).map((x) => ({ out: x.element_out, in: x.element_in, gw: x.event, time: x.time }));
+  const recent = (t?.data ?? []).filter((x) => !fh.has(x.event)).sort((a, b) => b.time.localeCompare(a.time)).map((x) => ({ out: x.element_out, in: x.element_in, gw: x.event, time: x.time }));
   const squad = ids.map((i) => { const q = by.get(i); const now = q?.cost ?? 0, paid = bought.get(i) ?? (q && q.costStart != null ? now - q.costStart : now); return { id: i, sell: t ? saleValue(paid, now) : now, sellEstimated: true }; });
   notes.push(`These picks were published for GW${gw}. Transfers you made since then are private and do not appear.`);
   if (freeHitSkipped) notes.push("You played a Free Hit, so this is your permanent squad from the gameweek before it.");
   notes.push(t ? "Selling prices are worked out from your public transfer history. Check them against the FPL Transfers page." : "Transfer history was unavailable, so selling prices show today's price. Correct them.");
-  return { gw, freeHitSkipped, squad, bank: freeHitSkipped ? p.entry_history?.bank ?? null : latestBank, free: h ? estimateFree(h.data, s.rules.maxFree) : null, chips: h && s.nextGw ? chipsLeft(s.chips, h.data.chips, s.nextGw) : null, recent, notes };
+  return { gw, freeHitSkipped, squad, bank: freeHitSkipped ? p.entry_history?.bank ?? null : latestBank, free: h ? estimateFree(h.data, s.rules.maxFree) : null, chips: h && s.nextGw ? chipsLeft(s.chips, h.data.chips, s.nextGw) : null, recent, picked: readPicked(p, gw, s), notes };
 }

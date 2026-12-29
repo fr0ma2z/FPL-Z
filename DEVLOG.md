@@ -107,3 +107,7 @@ To check whether forecast gains are real, 19,584 past swaps from random squads w
 - In 2025/26, swaps that recent form disagreed with gained 1.2 points against a forecast of 2.1. In 2026/27 they gained 2.9 against 2.2, with a wide margin of error. This is not settled, so the screen warns when FPL's own estimate disagrees and does not block the move.
 
 The test was a one-off script and the 55% line was not tuned on it.
+
+## 29 December 2026, the team as picked
+
+The Today screen opened on the app's own lineup for the next gameweek, with no visible label, so the owner read it as their last team and it looked wrong. The imported picks were right, but the app kept only the 15 names and threw away the eleven, bench order, captain and vice. Those are now kept. Today opens with the team exactly as FPL published it, showing opponents and then points once matches start. The suggested team for the next gameweek has its own heading, lists the changes, and shows both elevens' forecasts. A suggestion that buys back a player sold earlier in the season says so.

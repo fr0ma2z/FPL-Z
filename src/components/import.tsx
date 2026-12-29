@@ -3,12 +3,12 @@ import { useEffect, useRef, useState } from "react";
 import { parseEntry, popularSquad, readPicks } from "@/lib/entry";
 import { PREVIEW } from "@/lib/save";
 import { chipsLeft } from "@/lib/normalize";
-import type { Manager } from "@/lib/decision";
+import type { Manager, Picked } from "@/lib/decision";
 import type { ChipName, Snapshot } from "@/lib/types";
 import type { EntryImport } from "@/server/fpl";
 import { Shirt } from "./bits";
 import { useApp } from "./state";
-const imported = (x: EntryImport, entry: number, s: Snapshot) => (o: Manager): Manager => ({ ...o, squad: x.squad.map(({ id, sell }) => ({ id, sell })), bank: x.bank ?? 0, free: x.free ?? 1, made: 0, chips: (x.chips as ChipName[] | null) ?? (s.nextGw ? chipsLeft(s.chips, [], s.nextGw) : []), confirmed: false, locks: o.locks.filter((i) => x.squad.some((q) => q.id === i)), origin: `Public picks from GW${x.gw}${x.freeHitSkipped ? ", before your Free Hit" : ""}`, entry, gw: x.gw, recent: x.recent ?? [] });
+const imported = (x: EntryImport, entry: number, s: Snapshot) => (o: Manager): Manager => ({ ...o, squad: x.squad.map(({ id, sell }) => ({ id, sell })), bank: x.bank ?? 0, free: x.free ?? 1, made: 0, chips: (x.chips as ChipName[] | null) ?? (s.nextGw ? chipsLeft(s.chips, [], s.nextGw) : []), confirmed: false, locks: o.locks.filter((i) => x.squad.some((q) => q.id === i)), origin: `Public picks from GW${x.gw}${x.freeHitSkipped ? ", before your Free Hit" : ""}`, entry, gw: x.gw, recent: x.recent ?? [], picked: x.picked ?? undefined });
 export function useImport() {
   const { s, setM, go } = useApp(), [busy, setBusy] = useState(false), [err, setErr] = useState("");
   const load = async (text: string) => {
@@ -22,8 +22,8 @@ export function useImport() {
 function PasteImport() {
   const { s, setM, go } = useApp(), [v, setV] = useState(""), [id, setId] = useState<number | null>(null), [err, setErr] = useState(""), [gw, setGw] = useState(s.currentGw ?? 1), step = useRef<HTMLDivElement>(null);
   useEffect(() => { if (id) step.current?.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }, [id]);
-  const put = (squad: { id: number; sell: number }[], bank: number, chips: string[], origin: string, entry?: number) => { setM((o) => ({ ...o, squad: squad.map((x) => ({ id: x.id, sell: x.sell })), bank, free: 1, made: 0, chips: chips as ChipName[], confirmed: false, locks: [], origin, entry, gw, recent: [] })); go("today"); };
-  const picks = (t: string) => { if (!t.trim()) return; const r = readPicks(t, gw, s); if ("error" in r) { setErr(r.error); if (r.freeHit && gw > 1) setGw(gw - 1); } else put(r.squad, r.bank ?? 0, r.chips, `Public picks from GW${gw}`, id ?? undefined); };
+  const put = (squad: { id: number; sell: number }[], bank: number, chips: string[], origin: string, entry?: number, picked?: Picked) => { setM((o) => ({ ...o, squad: squad.map((x) => ({ id: x.id, sell: x.sell })), bank, free: 1, made: 0, chips: chips as ChipName[], confirmed: false, locks: [], origin, entry, gw, recent: [], picked })); go("today"); };
+  const picks = (t: string) => { if (!t.trim()) return; const r = readPicks(t, gw, s); if ("error" in r) { setErr(r.error); if (r.freeHit && gw > 1) setGw(gw - 1); } else put(r.squad, r.bank ?? 0, r.chips, `Public picks from GW${gw}`, id ?? undefined, r.picked ?? undefined); };
   const link = async (t: string) => { if (t.trim().startsWith("{")) return picks(t); const r = parseEntry(t); if ("error" in r) { setId(null); setErr(r.error); } else { setErr(""); try { const x = await fetch(`/api/entry/${r.id}`); if (x.ok) { setM(imported((await x.json()) as EntryImport, r.id, s)); return go("today"); } } catch { /* not saved here, so ask for the picks */ } setId(r.id); } };
   const sample = () => { const q = popularSquad(s); put(q, 1000 - q.reduce((a, x) => a + x.sell, 0), s.nextGw ? chipsLeft(s.chips, [], s.nextGw) : [], "Sample team of the most-owned players"); };
   return <div className="stack"><form className="row end" noValidate onSubmit={(e) => { e.preventDefault(); void link(v); }}><label style={{ flex: "1 1 260px" }}>FPL team link or number<input value={v} onChange={(e) => setV(e.target.value)} placeholder="fantasy.premierleague.com/entry/…" autoComplete="off" autoCapitalize="none" spellCheck={false} enterKeyHint="go" /></label><button className={id ? undefined : "primary"}>{id ? "Change" : "Load my team"}</button></form>
@@ -47,10 +47,10 @@ export function Welcome() {
 }
 /** Teams saved before transfers were read get their history once, without the person importing again. */
 export function useHistory() {
-  const { s, m, setM } = useApp(), need = m.entry != null && !m.recent;
+  const { s, m, setM } = useApp(), need = m.entry != null && (!m.picked || (PREVIEW && (s.currentGw ?? 0) > (m.gw ?? 0)));
   useEffect(() => {
     if (!need) return; let on = true; const id = m.entry!;
-    void fetch(`/api/entry/${id}`).then(async (r) => { if (!r.ok || !on) return; const x = (await r.json()) as EntryImport; setM((o) => (o.confirmed ? { ...o, recent: x.recent ?? [] } : imported(x, id, s)(o))); }).catch(() => { /* the saved squad still works */ });
+    void fetch(`/api/entry/${id}`).then(async (r) => { if (!r.ok || !on) return; const x = (await r.json()) as EntryImport; setM((o) => (o.confirmed ? { ...o, recent: x.recent ?? [], picked: x.picked ?? undefined } : imported(x, id, s)(o))); }).catch(() => { /* the saved squad still works */ });
     return () => { on = false; };
   }, [need]); // eslint-disable-line react-hooks/exhaustive-deps -- runs once per saved team
 }

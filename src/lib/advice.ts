@@ -72,6 +72,8 @@ export function advise(s: Snapshot, m: Manager, source: Source, gws: number[], n
   // What the person just did comes first when it shaped the answer.
   const f = fresh(s, m, gws[0]), last = (m.recent ?? []).filter((x) => gws[0] - x.gw <= FRESH_GWS);
   const undone = last.filter((x) => (pick ? x.in === top.move.out || x.out === top.move.in : f.bought.has(x.in) && m.squad.some((o) => o.id === x.in)));
+  const back = (m.recent ?? []).find((x) => x.out === top.move.in);
+  if (back && !(pick && undone.length)) d.reasons.unshift(`You sold ${pIn.name} in GW${back.gw}, so this would buy the same player back.`);
   if (undone.length) d.reasons.push(pick ? `This would undo a move you made for GW${undone[0].gw}.` : `You brought in ${undone.map((x) => name(x.in)).join(", ")} in the last two gameweeks, so FPL Z does not suggest undoing that.`);
   if (source === "fplz" && pIn.epNext != null && pOut.epNext != null && pIn.epNext < pOut.epNext) d.risks.push(`FPL's own estimate for GW${gws[0]} prefers ${pOut.name} (${pOut.epNext.toFixed(1)}) to ${pIn.name} (${pIn.epNext.toFixed(1)}).`);
   d.headline = d.verdict === "move" ? `Sell ${pOut.name}, buy ${pIn.name}` : d.verdict === "wait" ? `Wait for team news, then sell ${pOut.name} for ${pIn.name}` : flip ? pick ? "Keep your team: this swap is close to a coin flip" : "Save the transfer: the best swap is close to a coin flip" : small ? "Save the transfer: the best gain is too small to trust" : "Save the transfer: no move beats holding";
