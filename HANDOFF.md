@@ -5,7 +5,7 @@
 **Blockers**
 
 - European data needs an API-Football key and permission to use it.
-- The visual design is a placeholder until the owner's reference images arrive. All of it sits in `src/app/tokens.css` and `src/app/globals.css`.
+- The design uses the owner's palette and a spring tab bar built from their description. The four Instagram references could not be opened, so details may differ.
 
 **For ChatGPT to challenge**
 

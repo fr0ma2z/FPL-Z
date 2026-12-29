@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { POS_NAME, type HistRow, type ProjParts } from "@/lib/types";
 import { GROUPS, show, STATS } from "@/lib/stats";
-import { fixtureText, int, money, pct, plural, pt, Seg, Status, Table } from "./bits";
+import { fixtureText, int, money, pct, plural, pt, Seg, Shirt, Status, Table } from "./bits";
 import { useApp } from "./state";
 const PART: Record<keyof ProjParts, string> = { app: "Playing time", goals: "Goals", assists: "Assists", cs: "Clean sheet", gc: "Goals conceded", saves: "Saves", dc: "Def. contributions", bonus: "Bonus", cards: "Cards" };
 export function PlayerSheet({ id, close }: { id: number; close: () => void }) {
@@ -14,8 +14,8 @@ export function PlayerSheet({ id, close }: { id: number; close: () => void }) {
   const f = s.forecast.players[id], g = s.forecast.gws[0], next = f?.gws[g], rows = d ? [...d.rows].sort((a, b) => b.gw - a.gw) : [], w = win ? rows.slice(0, win) : rows, sum = (k: keyof HistRow) => w.reduce((a, r) => a + (r[k] as number), 0), mins = sum("min"), games = w.reduce((a, r) => a + r.fixtures.length, 0), per = (k: keyof HistRow) => (mins >= 1 ? ((sum(k) * 90) / mins).toFixed(2) : "–");
   const toggle = (k: "watch" | "excludes") => setM((x) => ({ ...x, [k]: x[k].includes(id) ? x[k].filter((i) => i !== id) : [...x[k], id] })), parts = next ? (Object.entries(next.parts) as [keyof ProjParts, number][]).filter(([, v]) => Math.abs(v) >= 0.02) : [], big = Math.max(1, ...parts.map(([, v]) => Math.abs(v)));
   const jobs = [p.pens === 1 ? "first-choice penalties" : p.pens ? `penalty order ${p.pens}` : "", p.corners === 1 ? "corners" : "", p.freeKicks === 1 ? "direct free kicks" : ""].filter(Boolean);
-  return <dialog ref={ref} onClose={close} aria-labelledby="player-name" closedby="any">
-    <div className="sheet-head"><div><h1 id="player-name" style={{ fontSize: "var(--t-xl)" }}>{p.name}</h1><p className="muted small">{club(p.team).name}, {POS_NAME[p.pos]}, {money(p.cost)}</p></div><form method="dialog"><button autoFocus>Close</button></form></div>
+  return <dialog ref={ref} onClose={() => setTimeout(close, 230)} aria-labelledby="player-name" closedby="any">
+    <div className="sheet-head"><div className="move"><Shirt id={id} /><div><h1 id="player-name">{p.name}</h1><p className="muted small">{club(p.team).name}, {POS_NAME[p.pos]}, {money(p.cost)}</p></div></div><form method="dialog"><button autoFocus>Close</button></form></div>
     <div className="sheet">
       <div className="row"><button type="button" aria-pressed={m.watch.includes(id)} onClick={() => toggle("watch")}>{m.watch.includes(id) ? "Stop watching" : "Watch"}</button><button type="button" aria-pressed={m.excludes.includes(id)} onClick={() => toggle("excludes")}>{m.excludes.includes(id) ? "Allow in advice" : "Never suggest"}</button></div>
       <section className="stack"><h2>Fitness</h2><p><Status p={p} /> {p.news || (p.status === "a" ? "FPL lists no problem." : "FPL gives no detail.")}</p>{p.newsAdded && <p className="muted small">FPL updated this {time(p.newsAdded)}.</p>}{p.newsLink && <p><a href={p.newsLink} rel="noreferrer" target="_blank">Read the source FPL links to</a></p>}{f?.assumptions.map((x) => <p key={x} className="muted small">{x}.</p>)}{d?.timeline && d.timeline.length > 1 && <details><summary>Earlier updates</summary><ul className="list">{d.timeline.map((t) => <li key={t.at}>{time(t.at)}: {t.news || "Flag removed"}{t.chance != null ? ` (${t.chance}%)` : ""}</li>)}</ul></details>}</section>

@@ -5,6 +5,7 @@ import { PREVIEW } from "@/lib/save";
 import { chipsLeft } from "@/lib/normalize";
 import type { ChipName } from "@/lib/types";
 import type { EntryImport } from "@/server/fpl";
+import { Shirt } from "./bits";
 import { useApp } from "./state";
 export function useImport() {
   const { s, setM, go } = useApp(), [busy, setBusy] = useState(false), [err, setErr] = useState("");
@@ -23,7 +24,7 @@ function PasteImport() {
   const load = () => { const r = readPicks(text, gw, s); if ("error" in r) return setErr(r.error); put(r.squad, r.bank ?? 0, r.chips, `Public picks from GW${gw}`, id ?? undefined); };
   const sample = () => { const q = popularSquad(s); put(q, 1000 - q.reduce((a, x) => a + x.sell, 0), s.nextGw ? chipsLeft(s.chips, [], s.nextGw) : [], "Sample team of the most-owned players"); };
   return <div className="stack"><form className="row end" noValidate onSubmit={(e) => { e.preventDefault(); const r = parseEntry(v); if ("error" in r) { setId(null); setErr(r.error); } else { setErr(""); setId(r.id); } }}><label style={{ flex: "1 1 260px" }}>FPL team link or number<input value={v} onChange={(e) => setV(e.target.value)} placeholder="fantasy.premierleague.com/entry/…" autoComplete="off" autoCapitalize="none" spellCheck={false} /></label><button className="primary">Load my team</button></form>
-    {id && <div className="stack"><p>This test page cannot reach FPL by itself, so it needs one copy and paste.</p><ol className="list steps"><li><a href={`https://fantasy.premierleague.com/api/entry/${id}/event/${gw}/picks/`} target="_blank" rel="noopener noreferrer">Open your Gameweek {gw} picks</a>. You will see a page of plain text.</li><li>Select all of it, copy it and paste it here.</li></ol><label>Text from the FPL page<textarea rows={4} value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} /></label><div><button type="button" className="primary" onClick={load} disabled={!text.trim()}>Show my squad</button></div></div>}
+    {id && <div className="stack"><p>This test page cannot reach FPL by itself, so it needs one copy and paste.</p><ol className="steps"><li><a href={`https://fantasy.premierleague.com/api/entry/${id}/event/${gw}/picks/`} target="_blank" rel="noopener noreferrer">Open your Gameweek {gw} picks</a>. You will see a page of plain text.</li><li>Select all of it, copy it and paste it here.</li></ol><label>Text from the FPL page<textarea rows={4} value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} /></label><div><button type="button" className="primary" onClick={load} disabled={!text.trim()}>Show my squad</button></div></div>}
     <div aria-live="polite">{err && <p className="note err">{err}</p>}</div>
     <div><button type="button" onClick={sample}>Try it with a sample team</button></div></div>;
 }
@@ -34,10 +35,10 @@ function LinkImport({ label }: { label: string }) {
 }
 export function Welcome() {
   const { go, s } = useApp();
-  return <section className="panel welcome"><h1>Paste your FPL link to see your team</h1><p>FPL Z loads your 15 players and suggests what to do before the Gameweek {s.nextGw} deadline.</p><ImportForm label="Load my team" />
-    <details><summary>Where do I find my link?</summary><ol className="list"><li>Sign in on the FPL website and open Points.</li><li>Copy the address of that page. It contains <b>/entry/</b> and a number.</li><li>Paste it above.</li></ol></details>
+  return <section className="hero welcome"><div className="hero-main"><div><h1>Paste your FPL link to see your team</h1><p>FPL Z loads your 15 players and suggests what to do before the Gameweek {s.nextGw} deadline.</p><ImportForm label="Load my team" />
+    <details><summary>Where do I find my link?</summary><ol className="steps"><li>Sign in on the FPL website and open Points.</li><li>Copy the address of that page. It contains <b>/entry/</b> and a number.</li><li>Paste it above.</li></ol></details>
     <p className="muted small">FPL Z reads public picks only. It never asks for your FPL password. Your team number is saved only in this browser.</p>
-    <div className="row"><button type="button" onClick={() => go("team")}>Build my squad by hand</button><button type="button" onClick={() => go("market")}>Just browse players</button></div></section>;
+    <div className="row"><button type="button" onClick={() => go("team")}>Build my squad by hand</button><button type="button" onClick={() => go("market")}>Just browse players</button></div></div></div><div className="pitch ghost" aria-hidden="true">{[1, 3, 5, 2].map((n) => <div className="line" key={n}>{Array.from({ length: n }, (_, i) => <span className="pick" key={i}><Shirt /></span>)}</div>)}<div className="line bench">{[1, 2, 3, 4].map((i) => <span className="pick" key={i}><Shirt /></span>)}</div></div></section>;
 }
 export function NewWeek() {
   const { s, m } = useApp(), { load, busy, err } = useImport(); if (PREVIEW || !m.entry || !m.gw || !s.currentGw || s.currentGw <= m.gw) return null;

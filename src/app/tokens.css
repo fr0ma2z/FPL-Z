@@ -1,12 +1,15 @@
-/* Every colour, font, radius and timing in FPL Z lives here. Restyle the app by editing this file. */
+/* Every colour, font, radius and timing in FPL Z lives here. Restyle the app by editing this file.
+   The owner's palette and split: 60% ghost white #fefffa, 30% cool gray #404147, 10% freezing blue #054861. Everything else is a tint of those. */
 :root {
   color-scheme: light;
-  --paper: #f3f5f4; --surface: #ffffff; --sunk: #e8ecea; --line: #d3dad6; --control-line: #7d8b85;
-  --ink: #14211c; --ink-2: #4b5a54; --accent: #0b5d43; --accent-ink: #ffffff; --accent-soft: #dcebe4;
-  --good: #0b6b45; --bad: #a5301f; --warn: #7a4b00; --warn-soft: #f8ecd2; --bad-soft: #f8e2de;
-  --pitch: #1c6b4b; --pitch-line: #4f9276; --pitch-ink: #ffffff;
-  --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --t-s: 0.8125rem; --t-m: 0.9375rem; --t-l: 1.125rem; --t-xl: 1.375rem; --t-2xl: 1.75rem;
-  --r-s: 6px; --r-m: 10px; --r-l: 14px;
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1); --dur-press: 160ms; --dur-hover: 150ms; --dur-sheet: 250ms;
+  /* 60 */ --paper: #fefffa; --surface: #fefffa; --sunk: #eff0ed; --line: #e2e3e1; --control-line: #a3a4a7; --bar: rgb(254 255 250 / 0.8); --bar-tab: rgb(254 255 250 / 0.94);
+  /* 30 */ --deep: #404147; --deep-ink: #fefffa; --deep-ink-2: #cfd0d0; --deep-fill: rgb(254 255 250 / 0.12); --kit: #a9aaad;
+  /* 10 */ --accent: #054861; --accent-ink: #fefffa; --accent-soft: #dfe8e9; --focus: #2b7f9e;
+  --ink: #2a2b30; --ink-2: #63646b;
+  --bad: #a3271f; --bad-soft: #f8ebe7;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, "Segoe UI", Roboto, sans-serif;
+  --t-xs: 0.75rem; --t-s: 0.875rem; --t-m: 1.0625rem; --t-l: 1.1875rem; --t-xl: 1.5rem; --t-2xl: clamp(2rem, 1.5rem + 2vw, 2.75rem); --t-hero: clamp(2.25rem, 1.4rem + 3.4vw, 3.75rem);
+  --r-s: 10px; --r-m: 14px; --r-l: 22px; --r-xl: 32px; --r-full: 999px;
+  --shadow: 0 0 0 1px var(--line); --shadow-thumb: 0 1px 3px rgb(42 43 48 / 0.2); --shadow-pop: 0 12px 48px rgb(42 43 48 / 0.22); --scrim: rgb(42 43 48 / 0.45);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1); --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1); --ease-spring: linear(0, 0.21 6%, 0.72 14%, 1.1 22%, 1.2 28%, 1.14 36%, 0.98 48%, 0.95 56%, 0.99 70%, 1.01 80%, 1); --dur-tab: 620ms; --dur-press: 140ms; --dur-hover: 150ms; --dur-seg: 260ms; --dur-sheet: 420ms; --dur-out: 220ms;
 }

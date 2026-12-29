@@ -15,7 +15,7 @@ async function main() {
   writeFileSync(join(out, "index.html"), `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>FPL Z</title>
 <meta name="claude:search" content="FPL Z, a Fantasy Premier League helper to test in the browser. Load a team, see transfer, captain and bench suggestions, compare players on expected points, xG and xGA for the next 1, 3 and 5 gameweeks, and plan ahead. Uses a saved copy of real FPL data.">
-<meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="./app.css"></head>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><link rel="stylesheet" href="./app.css"></head>
 <body><div id="root"><p style="padding:1rem">Loading players and fixtures</p></div><script src="./app.js"></script></body></html>
 `);
   console.log(`${s.players.length} players, GW${s.nextGw}, data from ${s.asOf}`);

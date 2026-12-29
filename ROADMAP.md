@@ -9,7 +9,7 @@
 
 Next, in order:
 
-1. Apply the owner's visual references.
+1. Match the owner's visual references more closely once they can be seen.
 2. Record forecasts before every deadline, so FPL's own estimate can be tested fairly.
 3. Review European player mappings, then test whether midweek minutes improve the start forecast.
 4. Test the hold advice and the 0.5 point threshold on past seasons.

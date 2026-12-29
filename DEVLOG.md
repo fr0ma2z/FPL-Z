@@ -87,3 +87,7 @@ The owner asked for the next 1, 3 and 5 gameweeks, every FPL figure, suggestions
 ## 29 December 2026, test page
 
 The owner asked to try the app without installing it. `scripts/preview.ts` packages the same screens and engine with a saved copy of live data. It cannot refresh or fetch a team by link, so it takes the pasted text of FPL's public picks page, or a sample team of the most-owned players. Advice is worked out as of the time the data was saved, and the page says so.
+
+## 29 December 2026, redesign
+
+The owner rejected the placeholder look and asked for Apple design, a 60/30/10 colour split, a phone app and a bouncy tab bar. Every screen was restyled phone first with their three colours. On the first Today screen at phone size the measured split is 58% white, 28% gray and 14% blue. Longer screens are mostly white. The app now has a manifest and icons, so it can be added to a home screen once it is hosted. It has not been tried on a real phone.
