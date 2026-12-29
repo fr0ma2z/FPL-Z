@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { clubStats } from "@/lib/clubstats";
-import { demoData } from "@/lib/demo";
-import { parseEntry } from "@/lib/entry";
+import { demoData, demoSquad } from "@/lib/demo";
+import { checkManager } from "@/lib/decision";
+import { parseEntry, popularSquad, readPicks } from "@/lib/entry";
 import { EXTRA_KEYS, show, STAT, STATS, toCsv, xpOver } from "@/lib/stats";
 import type { Fixture, HistRow, Player } from "@/lib/types";
 const s = demoData(Date.parse("2026-12-29T12:00:00Z")).snapshot;
@@ -10,6 +11,12 @@ describe("team links", () => {
   it.each(["123456", " 123456 ", "https://fantasy.premierleague.com/entry/123456/event/18", "fantasy.premierleague.com/entry/123456/history/", "https://fantasy.premierleague.com/entry/123456?x=1"])("reads %s", (t) => expect(parseEntry(t)).toEqual({ id: 123456 }));
   it.each([["", /Paste/], ["https://fantasy.premierleague.com/my-team", /no team number/], ["https://fantasy.premierleague.com/leagues/99/standings/c", /league link/], ["0", /No team number/], ["hello", /No team number/], ["entry/12345678901234", /No team number/]] as const)("explains %s", (t, e) => { const r = parseEntry(t); expect("error" in r && r.error).toMatch(e); });
 });
+describe("pasted picks", () => {
+  const ids = demoSquad(s).map((o) => o.id), page = (o: object = {}) => JSON.stringify({ active_chip: null, picks: ids.map((element) => ({ element })), entry_history: { bank: 7 }, ...o });
+  it("reads the page text, even with stray text around it", () => { const r = readPicks(`x ${page()} y`, 17, s); expect(r).toMatchObject({ gw: 17, bank: 7 }); if ("squad" in r) expect(r.squad.map((o) => o.id)).toEqual(ids); });
+  it.each([["", /whole page/], ['{"picks":', /whole page/], ["{}", /no picks/], [page({ active_chip: "freehit" }), /Free Hit/], [page({ picks: [{ element: ids[0] }] }), /full squad/]] as const)("explains bad text %#", (t, e) => { const r = readPicks(t, 17, s); expect("error" in r && r.error).toMatch(e); });
+});
+it("builds a legal sample team", () => { const q = popularSquad(s), left = 1000 - q.reduce((a, o) => a + o.sell, 0); expect(q).toHaveLength(15); expect(left).toBeGreaterThanOrEqual(0); expect(checkManager({ squad: q, bank: left, free: 1, made: 0, chips: [], confirmed: false, origin: "", locks: [], excludes: [], watch: [] }, new Map(s.players.map((x) => [x.id, x])), s.rules)).toEqual([]); });
 describe("statistics list", () => {
   it("has unique keys and covers every extra feed field", () => { expect(STAT.size).toBe(STATS.length); for (const k of EXTRA_KEYS) expect(STAT.has(k), k).toBe(true); });
   it("adds expected points over 1, 3 and 5 gameweeks", () => { expect(s.forecast.gws).toHaveLength(5); const p = s.players[20], x = s.forecast.gws.map((g) => s.forecast.players[p.id].gws[g].xp); expect(xpOver(s, p.id, 1)).toBeCloseTo(x[0]); expect(xpOver(s, p.id, 3)).toBeCloseTo(x[0] + x[1] + x[2]); expect(xpOver(s, p.id, 5)).toBeCloseTo(x.reduce((a, b) => a + b)); });

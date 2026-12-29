@@ -33,6 +33,10 @@ Open http://localhost:3000. If live FPL data cannot be reached, the app says so 
     npm run test:e2e       # browser tests on desktop and phone sizes, after a build
     npm run backtest       # downloads past seasons to .data/ and repeats the forecast test
 
+## Test page
+
+`npx tsx scripts/preview.ts <folder>` packages the running app as a static page with a saved copy of FPL data, for trying it without a server. That page cannot reach FPL, so a team is loaded by pasting the text of FPL's public picks page.
+
 ## Optional extras
 
 Copy `.env.example` to `.env.local`. Nothing in it is required.

@@ -1,3 +1,23 @@
+import { Picks } from "./fpl-schema";
+import { chipsLeft } from "./normalize";
+import type { Snapshot } from "./types";
+export interface PastedPicks { gw: number; freeHitSkipped: boolean; squad: { id: number; sell: number; sellEstimated: boolean }[]; bank: number | null; free: null; chips: string[]; notes: string[] }
+/** Reads the text of FPL's public picks page, for places that cannot reach FPL. Selling prices, free transfers and used chips are not in it. */
+export function readPicks(text: string, gw: number, s: Snapshot): PastedPicks | { error: string } {
+  let j: unknown; try { j = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)); } catch { return { error: "That is not the whole page. Select all the text on the FPL page, copy it and paste it here." }; }
+  const r = Picks.safeParse(j); if (!r.success) return { error: "That text has no picks in it. Copy everything from the page the button opens." };
+  if (r.data.active_chip === "freehit") return { error: `You played a Free Hit in Gameweek ${gw}, so those picks were for one week. Add your permanent squad by hand.` };
+  const by = new Map(s.players.map((p) => [p.id, p])), ids = [...new Set(r.data.picks.map((x) => x.element))]; if (ids.length !== 15 || ids.some((i) => !by.has(i))) return { error: "Those picks are not a full squad from this season." };
+  return { gw, freeHitSkipped: false, squad: ids.map((id) => ({ id, sell: by.get(id)!.cost!, sellEstimated: true })), bank: r.data.entry_history?.bank ?? null, free: null, chips: s.nextGw ? chipsLeft(s.chips, [], s.nextGw) : [], notes: [] };
+}
+/** A legal squad of the most-owned fit players, so the test page can be tried without a team. */
+export function popularSquad(s: Snapshot, budget = 1000): { id: number; sell: number }[] {
+  const need = { 1: 2, 2: 5, 3: 5, 4: 3 }, clubs = new Map<number, number>(), out: { id: number; sell: number }[] = []; let left = budget;
+  const pool = s.players.filter((p) => p.eligible && p.status === "a" && p.cost != null), floor = (pos: 1 | 2 | 3 | 4) => Math.min(...pool.filter((p) => p.pos === pos && (p.minutes ?? 0) > 500).map((p) => p.cost!)) + 2;
+  const min = { 1: floor(1), 2: floor(2), 3: floor(3), 4: floor(4) }, rest = () => ([1, 2, 3, 4] as const).reduce((a, k) => a + need[k] * min[k], 0);
+  for (const p of [...pool].sort((a, b) => (b.owned ?? 0) - (a.owned ?? 0))) { if (!need[p.pos] || (clubs.get(p.team) ?? 0) >= 3) continue; if (left - p.cost! < rest() - min[p.pos]) continue; need[p.pos]--; clubs.set(p.team, (clubs.get(p.team) ?? 0) + 1); left -= p.cost!; out.push({ id: p.id, sell: p.cost! }); }
+  return out;
+}
 /** Reads an FPL team ID from a pasted link or a plain number. */
 export function parseEntry(text: string): { id: number } | { error: string } {
   const t = text.trim(); if (!t) return { error: "Paste your FPL team link." };

@@ -83,3 +83,7 @@ The owner asked for the next 1, 3 and 5 gameweeks, every FPL figure, suggestions
 **Checks:** 65 unit tests and 22 browser tests pass. On live data before GW18, all 20 clubs' xGA is within about 0.7 of the xGA FPL gives their goalkeepers over 17 matches, no player had a missing figure, and one public team loaded from its link on desktop and phone sizes.
 
 **For ChatGPT to challenge:** single-gameweek gains are often under one point, and in simulation such a move beats holding only about half the time. Should the headline be softer than "Sell X, buy Y" in that case?
+
+## 29 December 2026, test page
+
+The owner asked to try the app without installing it. `scripts/preview.ts` packages the same screens and engine with a saved copy of live data. It cannot refresh or fetch a team by link, so it takes the pasted text of FPL's public picks page, or a sample team of the most-owned players. Advice is worked out as of the time the data was saved, and the page says so.

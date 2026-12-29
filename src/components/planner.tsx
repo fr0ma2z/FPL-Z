@@ -2,13 +2,14 @@
 import { useState } from "react";
 import { checkManager, chipOptions, multiPlan, type ChipView, type MultiPlan } from "@/lib/decision";
 import { CHIP_LABEL, int, money, Name, plural, pt, Seg, signed, Table, fixtureText } from "./bits";
+import { saveFile } from "@/lib/save";
 import { useApp } from "./state";
 interface Result { key: string; hold: MultiPlan; best: MultiPlan; searched: number; chips: ChipView[] }
 export function Planner() {
   const { s, m, go, player, club, time } = useApp(), [h, setH] = useState(3), [res, setRes] = useState<Result | null>(null), [busy, setBusy] = useState(false), [err, setErr] = useState("");
   const gws = s.forecast.gws.slice(0, h), key = JSON.stringify([m, h, s.asOf]), ready = m.squad.length > 0 && !checkManager(m, new Map(s.players.map((p) => [p.id, p])), s.rules).length, name = (i: number) => player(i)?.name ?? `#${i}`;
   const run = () => { setBusy(true); setErr(""); setTimeout(() => { try { setRes({ key, ...multiPlan(s, m, gws), chips: chipOptions(s, m, gws) }); } catch (e) { setErr(e instanceof Error ? e.message : "Planning failed."); } setBusy(false); }, 30); };
-  const ics = () => { const d = new Date(s.deadline!), z = (x: Date) => x.toISOString().replace(/[-:]|\.\d{3}/g, ""), t = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//FPL Z//EN", "BEGIN:VEVENT", `UID:fplz-${s.season}-${s.nextGw}@fplz`, `DTSTAMP:${z(new Date())}`, `DTSTART:${z(d)}`, `DTEND:${z(new Date(+d + 6e5))}`, `SUMMARY:FPL deadline GW${s.nextGw}`, "BEGIN:VALARM", "TRIGGER:-PT2H", "ACTION:DISPLAY", "DESCRIPTION:FPL deadline in two hours", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n"), u = URL.createObjectURL(new Blob([t], { type: "text/calendar" })), a = document.createElement("a"); a.href = u; a.download = `fpl-gw${s.nextGw}.ics`; a.click(); URL.revokeObjectURL(u); };
+  const ics = () => { const d = new Date(s.deadline!), z = (x: Date) => x.toISOString().replace(/[-:]|\.\d{3}/g, ""), t = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//FPL Z//EN", "BEGIN:VEVENT", `UID:fplz-${s.season}-${s.nextGw}@fplz`, `DTSTAMP:${z(new Date())}`, `DTSTART:${z(d)}`, `DTEND:${z(new Date(+d + 6e5))}`, `SUMMARY:FPL deadline GW${s.nextGw}`, "BEGIN:VALARM", "TRIGGER:-PT2H", "ACTION:DISPLAY", "DESCRIPTION:FPL deadline in two hours", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n"); void saveFile(`fpl-gw${s.nextGw}.ics`, "text/calendar", t); };
   const fresh = res?.key === key ? res : null;
   return <><div className="row between"><h1>Plan ahead</h1>{s.deadline && <button type="button" onClick={ics}>Add the deadline to my calendar</button>}</div>
     {!ready ? <section className="panel"><p>The planner needs a full squad with prices, bank and free transfers.</p><div><button type="button" className="primary" onClick={() => go("team")}>Set up my team</button></div></section> : <>

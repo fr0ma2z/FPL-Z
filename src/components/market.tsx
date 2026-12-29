@@ -4,6 +4,7 @@ import type { Delta } from "@/lib/movement";
 import { POSITIONS, POS_NAME, type Player } from "@/lib/types";
 import { GROUPS, show, STAT, STATS, toCsv, type Group } from "@/lib/stats";
 import { fixtureText, flagged, int, money, Name, pct, pt, Table } from "./bits";
+import { saveFile } from "@/lib/save";
 import { useApp } from "./state";
 const fold = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 type Col = { key: string; label: string; title?: string; get: (p: Player) => number | null; show: (p: Player) => string };
@@ -25,7 +26,7 @@ export function Market() {
       .sort((a, b) => { if (sort.key === "name") return sort.dir * a.name.localeCompare(b.name); const x = v.get(a.id), y = v.get(b.id); if (x == null || y == null) return x == null ? (y == null ? a.id - b.id : 1) : -1; return sort.dir * (x - y) || a.id - b.id; });
   }, [s, q, pos, team, fit, max, sort, cols, club]);
   const by = (key: string) => setSort((x) => ({ key, dir: x.key === key ? (x.dir === 1 ? -1 : 1) : key === "name" ? 1 : -1 })), head = (key: string, label: string, title?: string) => <th scope="col" key={key} title={title} aria-sort={sort.key === key ? (sort.dir === 1 ? "ascending" : "descending") : undefined}><button type="button" className="sort" onClick={() => by(key)}>{label}</button></th>;
-  const csv = () => { const u = URL.createObjectURL(new Blob([toCsv(rows, s)], { type: "text/csv" })), a = document.createElement("a"); a.href = u; a.download = `fpl-z-gw${g}.csv`; a.click(); URL.revokeObjectURL(u); };
+  const csv = () => void saveFile(`fpl-z-gw${g}.csv`, "text/csv", toCsv(rows, s));
   return <><h1>Players</h1>
     <div className="row end"><label>Search<input type="search" value={q} onChange={(e) => { setQ(e.target.value); setN(50); }} placeholder="Player or club" /></label>
       <label>Position<select value={pos} onChange={(e) => setPos(Number(e.target.value))}><option value={0}>All</option>{POSITIONS.map((p) => <option key={p} value={p}>{POS_NAME[p]}</option>)}</select></label>
