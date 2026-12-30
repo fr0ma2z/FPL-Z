@@ -35,14 +35,14 @@ describe("a transfer they already made on FPL", () => {
 describe("points so far", () => {
   const p = demoPicked(s), now = (x: Partial<Snapshot>): Snapshot => ({ ...s, ...x }), games = (f: (i: number) => object) => s.fixtures.map((g, i) => (g.gw === C ? { ...g, ...f(i) } : g));
   const pts = now({ players: s.players.map((q) => ({ ...q, x: { ...q.x, event_points: 3 } })) });
-  it("shows no points before the first match", () => { const r = score({ ...pts, fixtures: games(() => ({ started: false, finished: false })) }, p); expect(r).toMatchObject({ state: "before", total: 0, left: 11 }); expect([...r.points.values()].every((x) => x == null)).toBe(true); });
-  it("counts the captain twice and says who is left while matches are on", () => {
+  it("shows no points before the first match", () => { const r = score({ ...pts, fixtures: games(() => ({ started: false, finished: false })) }, p); expect(r).toMatchObject({ state: "before", total: 0, on: 0, left: 11 }); expect([...r.points.values()].every((x) => x == null)).toBe(true); });
+  it("counts the captain twice and says who is playing and who is left while matches are on", () => {
     const team = by.get(p.lineup.captain)!.team, r = score({ ...pts, fixtures: s.fixtures.map((g) => (g.gw === C ? { ...g, started: g.home === team || g.away === team, finished: false } : g)) }, p);
-    expect(r.state).toBe("playing"); expect(r.points.get(p.lineup.captain)).toBe(6); expect(r.left).toBe(11); expect(r.total).toBe(p.lineup.xi.reduce((a, i) => a + (r.points.get(i) ?? 0), 0));
+    expect(r.state).toBe("playing"); expect(r.points.get(p.lineup.captain)).toBe(6); const rival = s.fixtures.find((g) => g.gw === C && (g.home === team || g.away === team))!, on = p.lineup.xi.filter((i) => [rival.home, rival.away].includes(by.get(i)!.team)).length; expect(r.on).toBe(on); expect(r.left).toBe(11 - on); expect(r.total).toBe(p.lineup.xi.reduce((a, i) => a + (r.points.get(i) ?? 0), 0));
   });
   it("adds automatic substitutions once the official minutes are known", () => {
     const x = { ...pts, fixtures: games(() => ({ started: true, finished: true })) }, out = p.lineup.xi.find((i) => by.get(i)!.pos === 1)!, sub = p.lineup.bench.find((i) => by.get(i)!.pos === 1)!, all = Object.fromEntries([...p.lineup.xi, ...p.lineup.bench].map((i) => [i, { pts: i === out ? 0 : i === sub ? 9 : 3, min: i === out ? 0 : 90 }]));
-    expect(score(x, p, all)).toMatchObject({ state: "done", left: 0, total: 9 + 10 * 3 + 3 }); expect(score(x, { ...p, boost: true }).total).toBe(16 * 3);
+    expect(score(x, p, all)).toMatchObject({ state: "done", on: 0, left: 0, total: 9 + 10 * 3 + 3 }); expect(score(x, { ...p, boost: true }).total).toBe(16 * 3);
   });
 });
 describe("checking one player", () => {

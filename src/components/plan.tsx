@@ -4,6 +4,7 @@ import { analyse, type Rated } from "@/lib/analysis";
 import { CHIP_LABEL } from "@/lib/types";
 import { ems } from "@/lib/fit";
 import { settle } from "@/lib/formation";
+import { nextDouble } from "@/lib/normalize";
 import { ahead, Bones, Fx, HORIZONS, list, money, plural, Row, Run, Seg, Shirt, signed, Squad } from "./bits";
 import { useGo } from "./home";
 import { nav } from "./nav";
@@ -39,9 +40,9 @@ export function WeekSheet({ gw }: { gw: number }) {
 }
 /** When each chip is worth most. */
 export function Chips() {
-  const { s, m, player } = useApp(), { a, plan } = usePlan(), p = plan?.data, later = s.chips.filter((c) => s.nextGw != null && c.start > s.nextGw).map((c) => c.start), mine = p?.chips.filter((c, i) => p.chips.findIndex((x) => x.chip === c.chip) === i) ?? [];
-  return <Sheet tall cap={<><Title>Chips</Title><p className="two">The best gameweek for each one</p></>}>{!m.squad.length ? <p>Load your team first.</p> : a.state === "blocked" ? <p>{a.why[0]}</p> : !p ? <Bones n={4} label="Trying every chip" /> : mine.length ? <div>{mine.map((c) => <details className="fold" key={c.chip} open={mine.length < 3}><summary><span className="grow">{CHIP_LABEL[c.chip]}</span><span className="two num">GW{c.gw}, {signed(c.gain)} points</span></summary><div><p className="two">{c.detail}. Use it by Gameweek {c.window.stop}.</p>{c.ids && <ul>{c.ids.filter((i) => !m.squad.some((o) => o.id === i)).map((i) => <li key={i}><Row id={i} sub={`${money(player(i).cost)}, comes in`} /></li>)}</ul>}</div></details>)}</div>
-    : <p className="two">{later.length && !m.chips.length ? `You have used this half's chips. The next set opens in Gameweek ${Math.min(...later)}.` : "No chips to plan. Tick the ones you still have in Team settings."}</p>}</Sheet>;
+  const { s, m, player } = useApp(), { a, plan } = usePlan(), p = plan?.data, opens = Math.min(...s.chips.filter((c) => s.nextGw != null && c.start > s.nextGw).map((c) => c.start)), fresh = !m.chips.length && opens < Infinity, twice = nextDouble(s), mine = p?.chips.filter((c, i) => p.chips.findIndex((x) => x.chip === c.chip) === i) ?? [];
+  return <Sheet tall cap={<><Title>Chips</Title><p className="two">{fresh ? `The next set opens in Gameweek ${opens}` : "The best gameweek for each one"}</p></>}>{!m.squad.length ? <p>Load your team first.</p> : a.state === "blocked" ? <p>{a.why[0]}</p> : !p ? <Bones n={4} label="Trying every chip" /> : mine.length ? <div>{mine.map((c) => <details className="fold" key={c.chip} open={mine.length < 3}><summary><span className="grow">{CHIP_LABEL[c.chip]}</span><span className="two num">GW{c.gw}, {signed(c.gain)} points</span></summary><div><p className="two">{c.detail}. Use it by Gameweek {c.window.stop}.</p>{c.ids && <ul>{c.ids.filter((i) => !m.squad.some((o) => o.id === i)).map((i) => <li key={i}><Row id={i} sub={`${money(player(i).cost)}, comes in`} /></li>)}</ul>}</div></details>)}<p className="two small" style={{ marginTop: 16 }}>{twice ? `Some clubs play twice in Gameweek ${twice}. Chips are usually worth more then.` : "No club plays twice in one gameweek yet. Chips are usually worth more when that happens, so you can wait."}</p></div>
+    : <p className="two">{fresh ? "You have used this half's chips." : "No chips to plan. Tick the ones you still have in Team settings."}</p>}</Sheet>;
 }
 const wide = (text: string) => ({ "--len": ems(text) }) as CSSProperties;
 /** Fixtures the way FPL colours them, for the squad or for all twenty clubs. */

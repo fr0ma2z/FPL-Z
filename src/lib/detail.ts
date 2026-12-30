@@ -12,7 +12,7 @@ export type RateKey = FromFile | "xg" | "xa" | "dc" | "cbi" | "tackles" | "recov
 export interface Rate { v: number; rank: number | null }
 export interface Detail {
   /** First and last gameweek of the match files. Null when they did not load. */
-  weeks: [number, number] | null;
+  weeks: [number, number] | null; /** Gameweeks in between whose files did not load. */ gaps: number[];
   /** How many players in his position are ranked. */ of: number;
   rates: Partial<Record<RateKey, Rate>>; /** Shots with a known place. */ shots: Shot[]; /** What his match totals count. It can be more than the places known. */ all: { shots: number; goals: number };
   /** Won and fought. */ duels: [number, number] | null; air: [number, number] | null; /** km/h */ top: number | null;
@@ -20,7 +20,7 @@ export interface Detail {
 /** The same for a whole club, per match. "made" is what it does, "met" is what others do against it. */
 export type ClubKey = "xg" | "shots" | "big" | "box" | "set" | "ball";
 export interface Side { shots: Shot[]; rates: Partial<Record<ClubKey, Rate>> }
-export interface ClubDetail { weeks: [number, number]; of: number; made: Side; met: Side }
+export interface ClubDetail { weeks: [number, number]; gaps: number[]; /** Matches in the files. FPL can be a match ahead. */ games: number; of: number; made: Side; met: Side }
 interface ClubSums { games: number; made: Partial<Record<ClubKey, number>>; met: Partial<Record<ClubKey, number>> }
 export interface WeekFiles { gw: number; matches: string; players: string; shots: string }
 interface Sums { n: Partial<Record<FromFile, number>>; min: Partial<Record<FromFile, number>>; duels: [number, number]; air: [number, number]; top: number; shots: number; goals: number }
@@ -94,18 +94,19 @@ export function readFiles(weeks: WeekFiles[], players: Pick<Player, "id" | "team
   return { weeks: weeks.map((w) => w.gw).sort((a, b) => a - b), sums, clubs: total, shots: shots.sort((a, b) => a.gw - b.gw || parseInt(a.at) - parseInt(b.at)) };
 }
 
+const gapsIn = (weeks: number[]) => Array.from({ length: weeks.at(-1)! - weeks[0] + 1 }, (_, i) => weeks[0] + i).filter((g) => !weeks.includes(g));
 /** Everything one player's file shows beyond his gameweeks. Works without the match files, with FPL's own figures only. */
 export function detailOf(p: Player, players: Player[], f: Files | null): Detail {
   const field = players.filter((q) => q.pos === p.pos && (q.minutes ?? 0) >= RANKED), s = f?.sums.get(p.id), mine = f?.shots.filter((x) => x.who === p.id) ?? [], rates: Detail["rates"] = {};
   const fromFile = (k: FromFile) => (q: Player) => { const t = f?.sums.get(q.id), min = t?.min[k] ?? 0; return min >= 90 ? ((t!.n[k] ?? 0) / (k === "km" ? 1000 : 1) / min) * 90 : null; };
   const add = (k: RateKey, get: (q: Player) => number | null) => { const v = get(p); if (v == null) return; const others = field.flatMap((q) => { const x = get(q); return x == null ? [] : [x]; }); rates[k] = { v: round(v), rank: (p.minutes ?? 0) >= RANKED && (round(v) !== 0 || LOW.has(k)) ? 1 + others.filter((x) => (LOW.has(k) ? round(x) < round(v) : round(x) > round(v))).length : null }; };
   if (p.minutes) for (const [k, get] of Object.entries(FPL)) add(k as RateKey, get); for (const k of KEYS) add(k, fromFile(k));
-  return { weeks: f?.weeks.length ? [f.weeks[0], f.weeks.at(-1)!] : null, of: field.length, rates, shots: mine, all: { shots: Math.max(s?.shots ?? 0, mine.length), goals: s?.goals ?? 0 }, duels: s && s.duels[1] >= 10 ? s.duels : null, air: s && s.air[1] >= 10 ? s.air : null, top: s?.top ? round(s.top, 1) : null };
+  return { weeks: f?.weeks.length ? [f.weeks[0], f.weeks.at(-1)!] : null, gaps: f?.weeks.length ? gapsIn(f.weeks) : [], of: field.length, rates, shots: mine, all: { shots: Math.max(s?.shots ?? 0, mine.length), goals: s?.goals ?? 0 }, duels: s && s.duels[1] >= 10 ? s.duels : null, air: s && s.air[1] >= 10 ? s.air : null, top: s?.top ? round(s.top, 1) : null };
 }
 
 /** A club's file: every shot it took and faced, and its figures per match among all clubs. */
 export function clubOf(id: number, f: Files): ClubDetail | null {
   if (!f.weeks.length || !f.clubs.has(id)) return null; const per = (c: number, side: "made" | "met", k: ClubKey) => { const x = f.clubs.get(c)!; return x[side][k] == null ? null : round(x[side][k]! / x.games); };
   const rates = (side: "made" | "met"): Side["rates"] => Object.fromEntries(CLUB_KEYS.flatMap((k) => { const v = per(id, side, k); if (v == null) return []; const all = [...f.clubs.keys()].flatMap((c) => per(c, side, k) ?? []); return [[k, { v, rank: 1 + all.filter((x) => (side === "met" ? x < v : x > v)).length }]]; }));
-  return { weeks: [f.weeks[0], f.weeks.at(-1)!], of: f.clubs.size, made: { shots: f.shots.filter((x) => x.by === id), rates: rates("made") }, met: { shots: f.shots.filter((x) => x.foe === id), rates: rates("met") } };
+  return { weeks: [f.weeks[0], f.weeks.at(-1)!], gaps: gapsIn(f.weeks), games: f.clubs.get(id)!.games, of: f.clubs.size, made: { shots: f.shots.filter((x) => x.by === id), rates: rates("made") }, met: { shots: f.shots.filter((x) => x.foe === id), rates: rates("met") } };
 }
