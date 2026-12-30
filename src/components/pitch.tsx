@@ -28,7 +28,7 @@ export function useMen() {
   const { player } = useApp();
   return (xi: number[], bench: number[], look: (id: number, on: boolean) => Partial<Man>, away: number[] = []): Man[] => {
     const at = formation(xi, (i) => player(i).pos), make = (id: number, spot: { row: number; x: number; w: number }, on: boolean): Man => { const p = player(id); return { key: id, name: p.name, art: <Shirt id={id} />, warn: flagged(p) ? status(p) : undefined, onClick: () => nav({ player: id }), ...spot, ...look(id, on) }; };
-    return [...xi.map((id) => make(id, at.get(id)!, true)), ...bench.map((id, j) => make(id, { row: DOCK, x: (100 / bench.length) * (j + 0.5), w: 100 / bench.length }, false)), ...away.filter((id) => !xi.includes(id) && !bench.includes(id)).map((id): Man => ({ ...make(id, { row: DOCK, x: 50, w: 25 }, false), mood: "off", ...look(id, false) }))].sort((a, b) => player(a.key).pos - player(b.key).pos || a.key - b.key);
+    return [...xi.map((id) => make(id, at.get(id)!, true)), ...bench.map((id, j) => make(id, { row: DOCK, x: 50 + (j - (bench.length - 1) / 2) * (98 / bench.length), w: 98 / bench.length }, false)), ...away.filter((id) => !xi.includes(id) && !bench.includes(id)).map((id): Man => ({ ...make(id, { row: DOCK, x: 50, w: 25 }, false), mood: "off", ...look(id, false) }))].sort((a, b) => player(a.key).pos - player(b.key).pos || a.key - b.key);
   };
 }
 /** Shirts nobody wears yet, for the moments before there is a team. */
