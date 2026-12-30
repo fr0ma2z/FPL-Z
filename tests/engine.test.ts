@@ -3,7 +3,7 @@ import { bestXi, realisedPoints } from "@/lib/lineup";
 import { DEFAULT_RULES as R, hitCost, matchPoints, nextFree, saleValue } from "@/lib/rules";
 import { buyable, fresh, checkManager, checkSquad, chipOptions, multiPlan, planPoints, pointsFrom, rebuild, singles, type Manager } from "@/lib/decision";
 import { advise, blockers, CLEAR_EDGE, lineupChanges, settleLineup, squadLines } from "@/lib/advice";
-import { answer } from "@/lib/answer";
+import { answer, swapIn } from "@/lib/answer";
 import { comparePlans, simulateGw } from "@/lib/simulate";
 import { demoData, demoSquad } from "@/lib/demo";
 import { chipsLeft, estimateFree, unscheduled, weekState } from "@/lib/normalize";
@@ -140,6 +140,16 @@ describe("advice", () => {
 
 describe("one answer", () => {
   it("gives the plan the same first move as the suggestions", () => { const m = mgr(), a = answer(s, m, NOW); if ("blocked" in a) throw new Error("blocked"); expect(a.gws).toEqual(gws); const p = multiPlan(s, m, gws, { first: a.first }); expect(p.best.weeks[0].moves).toEqual(a.first); const none = multiPlan(s, m, gws, { first: [] }); expect(none.best.weeks[0].moves).toEqual([]); });
+  it("shows one team to copy: the suggested lineup already has the transfer made", () => {
+    const e = example(), f = e.s.forecast, sure = structuredClone(f), match = Object.values(f.matches).find((x) => x.gw === G && (x.home === 6 || x.away === 6))!; sure.players[16].sim[G] = [{ ...Object.values(f.players).find((p) => p.sim[G]?.length)!.sim[G][0], fixture: match.id, pStart: 1, p60s: 1, goalShare: 0.9 }];
+    let acted = 0; for (const s1 of [s, { ...e.s, forecast: sure }]) for (const free of [1, 2]) {
+      const m = s1 === s ? mgr({ free }) : { ...e.m, free }, l = singles(s1, m, "fplz", [G]).hold.lineups[G], a = answer(s1, { ...m, picked: { gw: G - 1, captainX: 2, lineup: l } }, NOW); if ("blocked" in a) throw new Error("blocked");
+      const all = [...a.lineup.xi, ...a.lineup.bench]; expect(a.lineup.xi).toHaveLength(11); expect(new Set(all).size).toBe(15); expect(a.lineup.xi).toContain(a.lineup.captain); expect([...a.was!.xi, ...a.was!.bench].sort()).toEqual([...all].sort());
+      for (const x of a.first) { expect(all).toContain(x.in); expect(all).not.toContain(x.out); } if (a.act) acted++; else expect(all.sort()).toEqual(m.squad.map((o) => o.id).sort());
+    }
+    expect(acted).toBeGreaterThan(0);
+  });
+  it("swaps one player on a team sheet and keeps the armband in place", () => { const l = singles(s, mgr(), "fplz", [G]).hold.lineups[G], x = swapIn(l, { out: l.captain, in: 99999 }); expect(x.captain).toBe(99999); expect(x.xi).not.toContain(l.captain); expect(x.pos[99999]).toBe(l.pos[l.captain]); expect(l.captain).not.toBe(99999); });
   it("waits while the current gameweek is still being played", () => {
     const e = example(), of = (x: Snapshot) => advise(x, e.m, "fpl", [G], NOW).decision, f = e.s.forecast, sure = structuredClone(f), match = Object.values(f.matches).find((x) => x.gw === G && (x.home === 6 || x.away === 6))!; sure.players[16].sim[G] = [{ ...Object.values(f.players).find((p) => p.sim[G]?.length)!.sim[G][0], fixture: match.id, pStart: 1, p60s: 1, goalShare: 0.9 }];
     const x = { ...e.s, forecast: sure, currentGw: G - 1 }, playing = { ...x, fixtures: [...x.fixtures, { ...x.fixtures[0], id: 99999, gw: G - 1, finished: false }] }; expect(of(x).verdict).toBe("move"); expect(of(playing)).toMatchObject({ verdict: "wait", wait_for: `Gameweek ${G - 1} ends` });

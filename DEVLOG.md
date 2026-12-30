@@ -1,6 +1,6 @@
 # Development log
 
-For the project owner and ChatGPT to review. Newest entry first.
+For the project owner and ChatGPT to review. Oldest entry first, newest at the end.
 
 ## 29 December 2026: first working version
 
@@ -136,3 +136,4 @@ Open: the app is not hosted, so it cannot be sold yet. In the past-season test, 
 - The model was refitted on two full seasons, 2024/25 and 2025/26 (`fplz-2`), and tested on this season's Gameweeks 4 to 17, taken from FPL itself with `scripts/current.ts`. Typical error is 2.665 against 2.668 for the earlier fit, so practically the same, and 2.922 for a form average.
 - In the transfer test on this season the model made 54.5 points a week, the most-bought player 53.4 and never transferring 48.1. The earlier fit scored 54.9 in the same test. The gaps between the first two and between the fits are too small to call.
 - fpl-z.vercel.app runs the current main branch, and FPL answers its servers: live players, fixtures and a pasted team all load there.
+- The suggested team now has the suggested transfer already made. Before this, the app could tell a manager to sell a player and still place him on the bench of the team to copy. `answer()` is the only place that decides this, and two new tests cover it.
