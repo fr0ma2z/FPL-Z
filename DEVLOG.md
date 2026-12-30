@@ -170,3 +170,32 @@ The owner called the look and the way of working "catastrophic", could not see t
 - `dialog`: every layer is a native modal, so the browser handles focus, and the back gesture closes one layer at a time ("DON'T add `role="dialog"`, `aria-modal`, a manual focus trap or `inert` toggling to a native modal").
 - `form-factor-adaptation`: controls are at least 44 pixels on touch screens, and wide tables scroll inside their own named area ("Make that container keyboard-scrollable with `tabindex="0"`, and give it `role="region"` and an accessible name").
 - `break-up-long-tasks`: the simulations blocked taps, so they moved to a worker, which goes further than the guide's advice to pause a long loop ("Heavy computations or long loops can block the main thread").
+
+## 30 December 2026, the app is one football pitch
+
+The owner tried the step by step version: "it works, but the look is bad. I want it like a football pitch, minimalist, Apple style." They were shown two pictures first, a green pitch and one in their palette, and a trial page with a switch between them. The choice is theirs, so both are built.
+
+**What changed**
+
+- One pitch stays on the screen the whole time. My team, the transfer, the captain, the lineup, the finished team and the plan are all played on it. A screen only says who stands where, and the players glide there: a substitute walks from the dock onto the pitch when the lineup changes.
+- Words are a title and one line. The rest is on white sheets that come up over the pitch, which steps back a little behind the tall ones.
+- The four substitutes stand in a dock, as apps do on an iPhone. The same dock shows the gain of a transfer, the three captains to choose from and the weeks of the plan.
+- A new icon: a white shirt on the pitch.
+
+**A player's file.** The owner asked for everything there is about a player: attack, defence, defensive contributions and where he shoots from.
+
+- Attack: every shot on the end of a pitch, goals filled in, bigger for better chances. Touch one to read it. Below it xG, xA, shots, touches in the box and chances created per 90 minutes, with his place in his position, then how he shoots and how he runs.
+- Defence: defensive contributions in every match against the line that earns points, what they are made of, duels, and xGA for defenders. Goalkeepers have saves instead, with goals prevented.
+- The figures FPL does not publish come from the open FPL-Core-Insights files. A touch heat map is not possible: nobody publishes touch positions for this season for free, so none is claimed.
+
+**How far the shot map can be trusted.** The files hold 4,773 shots from Gameweeks 1 to 18, up to the matches of 29 December. 18 are own goals and are left out. 550 name no player, and the match totals of shots, goals and expected goals give 340 of them back. 210 stay without a player, so 48 players miss some of their shots, B.Fernandes most of all with 47 of 59. The screen says how many are missing. For every player whose shots are all known, his goals on the map equal his FPL goals. As a test, 85 known names were hidden: 42 came back and none went to the wrong player.
+
+**Tested and left out.** A player's own record makes the chance of defensive points more honest: the log loss falls from 0.408 to 0.399 this season, fitted on last season, and from 0.413 to 0.407 the other way round. The points forecast did not improve (RMSE 2.665 against 2.666 this season, 2.672 both ways last season), and neither did the advice, so the forecast stays as it was. Lowering goals and assists for players who defend more did not help either.
+
+**Checked**
+
+- 149 unit tests and 50 browser tests on desktop and phone sizes, plus lint, types and build. One test places the pitch on ten screen sizes, from 320 x 568 to 820 x 1180, and fails if anything covers anything else.
+- Accessibility: no findings from axe in either look, and text on the pitch has a contrast of at least 4.5 to 1, measured on the pixels behind it.
+- Movement on a phone slowed down six times: a new frame every 17 milliseconds in the middle of a step.
+
+**Not checked:** a real phone, and Safari.

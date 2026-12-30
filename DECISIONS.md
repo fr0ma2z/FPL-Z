@@ -42,10 +42,25 @@ Limits, chip windows and scoring are read from FPL's feed when present. Defaults
 
 A beam search over up to two transfers a week. It is approximate, holds prices at today's level and gives leftover free transfers no value. Wildcard and Free Hit squads come from a local search. Chips are valued one at a time.
 
+## Match details
+
+| Decision | Why |
+| --- | --- |
+| Shots, box touches, duels and running come from the open FPL-Core-Insights files | FPL publishes none of them, and this is the only free source for 2026/27. It is linked wherever its figures are shown |
+| It is called a shot map, never a heat map | The files hold the place of each shot, not of each touch. No free source has touch positions for this season |
+| A shot without a player is given to one only when the match totals leave a single answer | About one shot in nine has no player in the files. Shots, goals and expected goals of the match decide. Hiding known names showed no wrong answers. What stays unknown is said on the screen |
+| An own goal is never on the scorer's map | The files list it as a shot of the side it counted for |
+| Places are among players in the same position with 450 minutes or more | Below five full matches a figure per 90 minutes says more about luck |
+| The forecast does not use these figures | Tests on two seasons did not show a gain that held in both |
+| A finer chance of defensive points was tested and left out | It made that chance itself more honest, but not the points forecast or the advice |
+
 ## Design
 
-- The owner's palette: ghost white `#FEFFFA` for about 60% of a screen, cool gray `#404147` for about 30%, freezing blue `#054861` for about 10%. Every other colour is a tint of these, except red for errors. All of them are in `src/app/tokens.css`.
-- Gray and blue are equally dark, so next to each other they read as one colour. They never touch: white is always between them. White is the person's own team, gray is one large area that says where they are, and blue is only for what to do.
+- The app is one pitch. The owner asked for it "like a football pitch, minimalist, Apple style" after calling the step by step version good to use but bad to look at. The pitch never leaves: a screen only says who stands where, and players glide between the pitch and the dock.
+- Words are a title and one line. Everything longer is on a white sheet that comes up over the pitch.
+- Two looks are in `src/app/tokens.css`: a green pitch, and one in the owner's palette with `data-look="palette"` on the html element.
+- The owner's palette: ghost white `#FEFFFA` for about 60% of a screen, cool gray `#404147` for about 30%, freezing blue `#054861` for about 10%. In the palette look a test holds every screen to it. In the green look the pitch takes the place of the white and gray, and blue is only the button. All colours are in `src/app/tokens.css`.
+- Gray and blue are equally dark, so next to each other they read as one colour. They never touch.
 - One blue button on each screen. The owner found earlier versions chaotic, so a screen that needs a second main button is two screens.
 - The suggestions are steps, one decision at a time, because the owner asked for "Apple, very simple" and left the choice between three prototypes to us.
 - Montserrat for headings and body, at the owner's request, served from the app itself. Large titles, segmented controls and sheets, following the `apple-design`, `mobile-native` and `emil-design-eng` guidance in github.com/emilkowalski/skills.
@@ -57,4 +72,4 @@ A beam search over up to two transfers a week. It is approximate, holds prices a
 - Every figure from past matches names the gameweeks it covers.
 - One answer: `src/lib/answer.ts` judges a transfer over all five forecast gameweeks. The plan starts from that same move. A later planned transfer must add at least one point (`MOVE_WORTH`), which is a judgement.
 - While a gameweek is still being played the advice says to wait until it ends, because waiting is free and injuries can change the answer.
-- Player files hold only what FPL publishes. Nationality and shirt number are not available in its feed, so they are left out.
+- Nationality and shirt number are not in FPL's feed, so a player's file leaves them out.
