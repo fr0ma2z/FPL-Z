@@ -1,6 +1,6 @@
 import "server-only";
 import { readPicked } from "@/lib/entry";
-import type { Picked } from "@/lib/decision";
+import type { Picked, Season } from "@/lib/decision";
 import { Bootstrap, Fixtures, History, Live, Picks, Summary, Transfers } from "@/lib/fpl-schema";
 import { buildSnapshot, chipsLeft, estimateFree, readRules, toChips, toFixtures, toHistory, toPlayers, type HistoryMap } from "@/lib/normalize";
 import { memory } from "@/lib/learn";
@@ -40,7 +40,7 @@ export async function liveData(): Promise<Built> {
   const { data } = await cached(`build:${key}`, MIN, async () => {
     const players = toPlayers(b.data), fixtures = toFixtures(f.data), history = toHistory(got.map((w) => ({ gw: w.gw, live: w.data })), players, fixtures);
     const y = Number((b.data.events[0].deadline_time ?? "").slice(0, 4));
-    const snapshot = buildSnapshot({ mode: "live", season: y ? `${y}/${String(y + 1).slice(2)}` : "unknown", now: Date.now(), sources, events: b.data.events.map((e) => ({ id: e.id, name: e.name, deadline: e.deadline_time, isNext: e.is_next, isCurrent: e.is_current, finished: e.finished, dataChecked: e.data_checked })), rules: readRules(b.data), chips: toChips(b.data), clubs: b.data.teams.map((t) => ({ id: t.id, code: t.code, name: t.name, short: t.short_name })), players, fixtures, history });
+    const snapshot = buildSnapshot({ mode: "live", season: y ? `${y}/${String(y + 1).slice(2)}` : "unknown", now: Date.now(), sources, events: b.data.events.map((e) => ({ id: e.id, name: e.name, deadline: e.deadline_time, isNext: e.is_next, isCurrent: e.is_current, finished: e.finished, dataChecked: e.data_checked, average: e.average_entry_score })), rules: readRules(b.data), chips: toChips(b.data), clubs: b.data.teams.map((t) => ({ id: t.id, code: t.code, name: t.name, short: t.short_name })), players, fixtures, history });
     return { snapshot, history };
   });
   return data;
@@ -59,11 +59,11 @@ export async function pastSeasons(id: number): Promise<PastSeason[]> {
   const r = await read(`element-summary/${id}/`, Summary, 24 * 60 * MIN);
   return r.data.history_past.map((h) => { const old = Number(h.season_name.slice(0, 4)) < 2022; return { season: h.season_name, from: h.start_cost, to: h.end_cost, pts: h.total_points, min: h.minutes, starts: old ? null : h.starts, g: h.goals_scored, a: h.assists, cs: h.clean_sheets, bonus: h.bonus, xg: old ? null : h.expected_goals, xa: old ? null : h.expected_assists }; }).reverse();
 }
-export interface EntryImport { gw: number; freeHitSkipped: boolean; squad: { id: number; sell: number; sellEstimated: boolean }[]; bank: number | null; free: number | null; chips: string[] | null; recent: { out: number; in: number; gw: number; time: string }[]; picked: Picked | null; notes: string[] }
+export interface EntryImport { gw: number; freeHitSkipped: boolean; squad: { id: number; sell: number; sellEstimated: boolean }[]; bank: number | null; free: number | null; chips: string[] | null; recent: { out: number; in: number; gw: number; time: string }[]; picked: Picked | null; season: Season | null; notes: string[] }
 export async function importEntry(id: number): Promise<EntryImport> {
   const { snapshot: s } = await liveData(); const notes: string[] = [];
   let gw = s.currentGw; if (!gw) throw new UpstreamError("No gameweek has been played yet, so there are no public picks. Add your 15 by hand.", null, false);
-  let p = (await read(`entry/${id}/event/${gw}/picks/`, Picks, 5 * MIN)).data, freeHitSkipped = false; const latestBank = p.entry_history?.bank ?? null;
+  let p = (await read(`entry/${id}/event/${gw}/picks/`, Picks, 5 * MIN)).data, freeHitSkipped = false; const latestBank = p.entry_history?.bank ?? null, total = p.entry_history?.total_points ?? null, rank = p.entry_history?.overall_rank ?? null;
   while (p.active_chip === "freehit" && gw > 1) { gw--; freeHitSkipped = true; p = (await read(`entry/${id}/event/${gw}/picks/`, Picks, 60 * MIN)).data; }
   const ids = p.picks.map((x) => x.element); if (ids.length !== 15 || new Set(ids).size !== 15) throw new UpstreamError("FPL returned an incomplete squad. Add your 15 by hand.", null, false);
   const [h, t] = await Promise.all([read(`entry/${id}/history/`, History, 5 * MIN).catch(() => null), read(`entry/${id}/transfers/`, Transfers, 5 * MIN).catch(() => null)]);
@@ -75,5 +75,5 @@ export async function importEntry(id: number): Promise<EntryImport> {
   notes.push(`These picks were published for GW${gw}. Transfers you made since then are private and do not appear.`);
   if (freeHitSkipped) notes.push("You played a Free Hit, so this is your permanent squad from the gameweek before it.");
   notes.push(t ? "Selling prices are worked out from your public transfer history. Check them against the FPL Transfers page." : "Transfer history was unavailable, so selling prices show today's price. Correct them.");
-  return { gw, freeHitSkipped, squad, bank: freeHitSkipped ? p.entry_history?.bank ?? null : latestBank, free: h ? estimateFree(h.data, s.rules.maxFree) : null, chips: h && s.nextGw ? chipsLeft(s.chips, h.data.chips, s.nextGw) : null, recent, picked: readPicked(p, gw, s), notes };
+  return { gw, freeHitSkipped, squad, bank: freeHitSkipped ? p.entry_history?.bank ?? null : latestBank, free: h ? estimateFree(h.data, s.rules.maxFree) : null, chips: h && s.nextGw ? chipsLeft(s.chips, h.data.chips, s.nextGw) : null, recent, picked: readPicked(p, gw, s), season: total == null ? null : { gw: s.currentGw!, points: total, rank }, notes };
 }

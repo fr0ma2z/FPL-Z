@@ -34,7 +34,7 @@ export interface Player {
   x: Record<string, number>;
   pens: number | null; corners: number | null; freeKicks: number | null;
 }
-export interface GwEvent { id: number; name: string; deadline: string | null; isNext: boolean; isCurrent: boolean; finished: boolean; dataChecked: boolean }
+export interface GwEvent { id: number; name: string; deadline: string | null; isNext: boolean; isCurrent: boolean; finished: boolean; dataChecked: boolean; /** Average points of all managers. FPL sets it during the gameweek. */ average?: number | null }
 export interface ChipWindow { id: number; name: ChipName; start: number; stop: number }
 export type ChipName = "wildcard" | "freehit" | "bboost" | "3xc";
 export const CHIP_LABEL: Record<ChipName, string> = { wildcard: "Wildcard", freehit: "Free Hit", bboost: "Bench Boost", "3xc": "Triple Captain" };
@@ -62,7 +62,7 @@ export interface MatchRates { id: number; gw: number; home: number; away: number
 export interface Forecast { version: string; gws: number[]; players: Record<number, PlayerForecast>; matches: Record<number, MatchRates>; trainedOnGws: number }
 
 /** What the forecast was built from: this season's results so far, and the finished seasons stored with the app. */
-export interface Learned { gws: number; now: { gw: number; done: number; of: number } | null; games: number; seasons: string[]; before: number }
+export interface Learned { /** Matches this season that are over. */ matches: number; gws: number; now: { gw: number; done: number; of: number } | null; games: number; seasons: string[]; before: number }
 export interface SourceState { name: string; retrievedAt: string | null; stale: boolean; error: string | null }
 export interface Snapshot {
   mode: "live" | "demo"; season: string; asOf: string; sources: SourceState[];

@@ -1,17 +1,15 @@
-/* Every colour, font, radius and timing in FPL Z lives here. Restyle the app by editing this file.
-   The owner's palette and split: 60% ghost white #fefffa, 30% cool gray #404147, 10% freezing blue #054861. Everything else is a tint of those. */
-:root {
-  color-scheme: light;
-  /* 60 */ --paper: #fefffa; --surface: #fefffa; --sunk: #eff0ed; --line: #e2e3e1; --control-line: #a3a4a7; --bar: rgb(254 255 250 / 0.8); --bar-tab: rgb(254 255 250 / 0.94);
-  /* 30 */ --deep: #404147; --deep-ink: #fefffa; --deep-ink-2: #cfd0d0; --deep-fill: rgb(254 255 250 / 0.12); --kit: #a9aaad;
-  /* 10 */ --accent: #054861; --accent-ink: #fefffa; --accent-soft: #dfe8e9; --focus: #2b7f9e;
-  --ink: #2a2b30; --ink-2: #63646b;
-  --bad: #a3271f; --bad-soft: #f8ebe7;
-  /* Meaning colours, used only for fixture difficulty: green easy, grey medium, red hard */
-  --f1: #0a6b3d; --f1-ink: #fefffa; --f2: #2fbf71; --f2-ink: #10261a; --f3: #cbccca; --f3-ink: #2a2b30; --f4: #d42f45; --f4-ink: #fefffa; --f5: #7d1128; --f5-ink: #fefffa; --pitch-line: rgb(254 255 250 / 0.13);
+/* Every colour, font and timing in FPL Z lives here. Restyle the app by editing this file.
+   The owner's palette and split: 60% ghost white, 30% cool gray, 10% freezing blue.
+   Gray and blue are equally dark, so they never touch. White always stands between them.
+   White is your team, gray says where you are, blue is the one thing to do. */
+:root, ::backdrop {
+  /* 60 */ --white: #fefffa; --mist: #eff0ed; --hair: #e4e5e2; --edge: #a3a4a7;
+  /* 30 */ --gray: #404147; --ink: var(--gray); --ink-2: #66676e; --on: #fefffa; --on-2: #cfd0d0; --glass: rgb(254 255 250 / 0.14); --glass-2: rgb(254 255 250 / 0.24); --scrim: rgb(42 43 48 / 0.5); --cloth: #a9aaad;
+  /* 10 */ --blue: #054861;
+  /* FPL's difficulty colours: green easy, gray medium, red hard. Used for nothing else. */
+  --f1: #0a6b3d; --f1-on: #fefffa; --f2: #2fbf71; --f2-on: #10261a; --f3: #cbccca; --f3-on: #2a2b30; --f4: #d42f45; --f4-on: #fefffa; --f5: #7d1128; --f5-on: #fefffa;
+  --bad: #a3271f;
   --font: "Montserrat Variable", Montserrat, system-ui, sans-serif;
-  --t-xs: 0.75rem; --t-s: 0.875rem; --t-m: 1.0625rem; --t-l: 1.1875rem; --t-xl: 1.375rem; --t-2xl: clamp(1.75rem, 1.5rem + 1.2vw, 2.5rem); --t-hero: clamp(2.25rem, 1.4rem + 3.4vw, 3.75rem);
-  --r-s: 10px; --r-m: 14px; --r-l: 22px; --r-xl: 32px; --r-full: 999px;
-  --shadow: 0 0 0 1px var(--line); --shadow-thumb: 0 1px 3px rgb(42 43 48 / 0.2); --shadow-pop: 0 12px 48px rgb(42 43 48 / 0.22); --scrim: rgb(42 43 48 / 0.45);
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1); --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1); --ease-spring: linear(0, 0.21 6%, 0.72 14%, 1.1 22%, 1.2 28%, 1.14 36%, 0.98 48%, 0.95 56%, 0.99 70%, 1.01 80%, 1); --dur-tab: 620ms; --dur-press: 140ms; --dur-hover: 150ms; --dur-seg: 260ms; --dur-sheet: 420ms; --dur-out: 220ms;
+  --spring: linear(0, 0.21 6%, 0.72 14%, 1.1 22%, 1.2 28%, 1.14 36%, 0.98 48%, 0.95 56%, 0.99 70%, 1.01 80%, 1);
+  --soft: cubic-bezier(0.32, 0.72, 0, 1);
 }

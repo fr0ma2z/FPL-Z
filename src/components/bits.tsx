@@ -1,46 +1,67 @@
 "use client";
 import type { CSSProperties, ReactNode } from "react";
 import { kit, KEEPER } from "@/lib/kits";
-import { CHIP_LABEL, POS_NAME, type Fixture, type Player } from "@/lib/types";
 import type { Lineup } from "@/lib/lineup";
+import type { Fixture, Player } from "@/lib/types";
+import { nav } from "./nav";
+import { Icon } from "./shell";
 import { useApp } from "./state";
-export { CHIP_LABEL };
 export const money = (t: number) => `£${(t / 10).toFixed(1)}m`;
 export const pt = (x: number | null | undefined) => (x == null ? "–" : x.toFixed(1));
-export const signed = (x: number) => { const r = Math.abs(x) < 0.05 ? 0 : x; return `${r > 0 ? "+" : r < 0 ? "−" : ""}${Math.abs(r).toFixed(1)}`; };
+export const signed = (x: number, dp = 1) => { const r = Number(Math.abs(x).toFixed(dp)) === 0 ? 0 : x; return `${r > 0 ? "+" : r < 0 ? "−" : ""}${Math.abs(r).toFixed(dp)}`; };
 export const int = (x: number | null | undefined) => (x == null ? "–" : x.toLocaleString("en-GB"));
 export const pct = (x: number) => `${Math.round(x * 100)}%`;
+const WORD = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+export const word = (n: number) => WORD[n] ?? String(n);
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+/** "the next gameweek", "the next five gameweeks" */
+export const ahead = (n: number) => (n === 1 ? "the next gameweek" : `the next ${word(n)} gameweeks`);
+export const list = (a: string[]) => (a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a.at(-1)}`);
 export const flagged = (p: Player) => p.status !== "a" || (p.chance != null && p.chance < 100);
 const STATUS: Record<string, string> = { d: "Doubtful", i: "Injured", s: "Suspended", u: "Unavailable", n: "Not available" };
-export function Status({ p }: { p: Player }) { if (!flagged(p)) return null; return <span className={`tag ${p.status === "d" || p.status === "a" ? "warn" : "err"}`}>{STATUS[p.status] ?? "Doubtful"}{p.chance != null && p.chance > 0 ? ` ${p.chance}%` : ""}</span>; }
-export function Name({ id, team = true }: { id: number; team?: boolean }) { const { player, club, open } = useApp(), p = player(id); if (!p) return <>Player {id}</>; return <span className="name"><button type="button" className="link" onClick={() => open(id)}>{p.name}</button>{team && <span className="muted small">{club(p.team).short} {POS_NAME[p.pos]}</span>}<Status p={p} /></span>; }
+export const status = (p: Player) => `${STATUS[p.status] ?? "Doubtful"}${p.chance ? `, ${p.chance}% chance of playing` : ""}`;
+export const POSITION = { 1: "Goalkeeper", 2: "Defender", 3: "Midfielder", 4: "Forward" } as const;
+export const fold = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ø/gi, "o").replace(/ß/g, "ss").replace(/đ/gi, "d").toLowerCase();
 export const gamesOf = (fx: Fixture[], team: number, gw: number) => fx.filter((x) => x.gw === gw && (x.home === team || x.away === team));
-export function fixtureText(fx: Fixture[], team: number, gw: number, short: (id: number) => string): string { const f = gamesOf(fx, team, gw); return f.length ? f.map((x) => `${short(x.home === team ? x.away : x.home)} ${x.home === team ? "H" : "A"}${x.kickoff ? "" : " (no date)"}`).join(", ") : "No match"; }
+
 const HARD = ["", "very easy", "easy", "medium", "hard", "very hard"];
-/** A club's match in one gameweek, coloured by FPL's own difficulty: green easy, grey medium, red hard. */
-export function Fx({ team, gw, xp }: { team: number; gw: number; xp?: number }) {
-  const { s, club } = useApp(), f = gamesOf(s.fixtures, team, gw), value = xp != null && <span className="fx-xp">{pt(xp)}</span>;
-  if (!f.length) return <span className="fx f0"><span>–<span className="sr"> no match</span></span>{value}</span>;
-  return <>{f.map((x) => { const home = x.home === team, d = (home ? x.fdrHome : x.fdrAway) ?? 3, c = club(home ? x.away : x.home); return <span key={x.id} className={`fx f${d}`} title={`${c.name} ${home ? "at home" : "away"}, ${HARD[d]}`}><span>{c.short} {home ? "H" : "A"}<span className="sr">, {HARD[d]}</span></span>{value}</span>; })}</>;
+/** A club's match in one gameweek, coloured by FPL's own difficulty: green easy, gray medium, red hard. */
+export function Fx({ team, gw, left }: { team: number; gw: number; /** Only matches that have not started. */ left?: boolean }) {
+  const { s, club } = useApp(), f = gamesOf(s.fixtures, team, gw).filter((x) => !left || !x.started);
+  if (!f.length) return left ? null : <span className="fx f0">Blank</span>;
+  return <>{f.map((x) => { const home = x.home === team, d = (home ? x.fdrHome : x.fdrAway) ?? 3, c = club(home ? x.away : x.home); return <span key={x.id} className={`fx f${d}`} title={`${c.name} ${home ? "at home" : "away"}, ${HARD[d]}`}>{c.short} {home ? "H" : "A"}<span className="sr">, {HARD[d]}</span></span>; })}</>;
 }
-/** A run of gameweeks as coloured chips. */
-export const Run = ({ team, gws }: { team: number; gws: number[] }) => <span className="run">{gws.map((g) => <Fx key={g} team={team} gw={g} />)}</span>;
-export const Legend = () => <p className="legend small"><span className="fx f2"><span>Easy</span></span><span className="fx f3"><span>Medium</span></span><span className="fx f4"><span>Hard</span></span><span className="muted">FPL&apos;s own ratings</span></p>;
+export const Chips = ({ team, gws }: { team: number; gws: number[] }) => <span className="chips">{gws.map((g) => <span key={g}><Fx team={team} gw={g} /></span>)}</span>;
+/** One player's next matches with the points expected from them. */
+export function Run({ id, gws, note }: { id: number; gws: number[]; note?: string }) {
+  const { player, xp } = useApp(), p = player(id), sum = gws.reduce((a, g) => a + xp(id, g), 0);
+  return <button type="button" className="run" onClick={() => nav({ player: id })}><span className="pair"><b>{p.name}</b><span className="two num">{note ?? `${sum.toFixed(0)} points expected`}</span></span><Chips team={p.team} gws={gws} /></button>;
+}
+const BODY = "M22 5c3 5.500 17 5.500 20 0l6 2.700V52a3.500 3.500 0 0 1-3.500 3.500h-25A3.500 3.500 0 0 1 16 52V7.700Z", ARMS = "M22 5 11 9.600a6 6 0 0 0-3.300 3.200L2.500 25.300a2.200 2.200 0 0 0 1.200 2.900l7.200 2.900a2.200 2.200 0 0 0 2.800-1.200L16 24.500V7.700ZM42 5l11 4.600a6 6 0 0 1 3.300 3.200l5.200 12.500a2.200 2.200 0 0 1-1.200 2.900l-7.200 2.900a2.200 2.200 0 0 1-2.800-1.200L48 24.500V7.700Z";
+/** The shape and the light every shirt shares. Drawn once per page. */
+export const Cloth = () => <svg width="0" height="0" aria-hidden="true" style={{ position: "absolute" }}><defs><clipPath id="cloth"><path d={BODY} /></clipPath><linearGradient id="light" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity="0.14" /><stop offset="1" stopColor="#000" stopOpacity="0.14" /></linearGradient></defs></svg>;
+/** A plain shirt in the club's colours. Clubs without known colours show their letters. */
+export function Shirt({ id, off }: { id: number; off?: boolean }) {
+  const { player, club } = useApp(), p = player(id), c = club(p.team).short, k = p.pos === 1 && kit(c) ? KEEPER : kit(c);
+  return <svg className={off ? "shirt off" : "shirt"} viewBox="0 3 64 54" aria-hidden="true"><path fill={k?.[1] ?? "var(--cloth)"} d={ARMS} /><path fill={k?.[0] ?? "var(--cloth)"} d={BODY} />{k?.[2] && <path fill={k[2]} clipPath="url(#cloth)" d="M20.600 0h4.600v60h-4.600zM29.700 0h4.600v60h-4.600zM38.800 0h4.600v60h-4.600z" />}<path fill="url(#light)" d={BODY + ARMS} /><path className="edge" d={BODY + ARMS} />{!k && <text x="32" y="36">{c}</text>}</svg>;
+}
+export const Arm = ({ l, id }: { l: Lineup; id: number }) => (id === l.captain ? <span className="c" role="img" aria-label="Captain">C</span> : id === l.vice ? <span className="c v" role="img" aria-label="Vice-captain">V</span> : null);
+export const Warn = ({ p }: { p: Player }) => (flagged(p) ? <span className="c warn" role="img" aria-label={status(p)} title={p.news || status(p)}>!</span> : null);
+/** A player on one line. Opens the full profile. */
+export function Row({ id, children, sub, marks, className = "", fresh }: { id: number; children?: ReactNode; sub?: ReactNode; marks?: ReactNode; className?: string; fresh?: boolean }) {
+  const { player } = useApp(), p = player(id), name = <b className={`cut${fresh ? " blue" : ""}`}>{p.name}</b>;
+  return <button type="button" className={`li ${className}`} onClick={() => nav({ player: id })}><Shirt id={id} />{sub ? <span className="grow">{name}<span className="two">{sub}</span></span> : name}{marks}<Warn p={p} />{children && <span className="end">{children}</span>}</button>;
+}
+/** The fifteen, goalkeeper first, then the bench. */
+export function Squad({ l, end, fresh = [] }: { l: Lineup; end: (id: number) => ReactNode; fresh?: number[] }) {
+  const { player } = useApp(), row = (id: number) => <li key={id}><Row id={id} fresh={fresh.includes(id)} marks={<Arm l={l} id={id} />}>{end(id)}</Row></li>;
+  return <><ul className="squad">{[...l.xi].sort((a, b) => player(a).pos - player(b).pos).map(row)}</ul><h2>Bench</h2><ul className="squad">{l.bench.map(row)}</ul></>;
+}
+export const Swap = ({ out, into }: { out: string; into: string }) => <b className="move">{out}<Icon name="arrow" label="to" />{into}</b>;
 export function Seg<T extends string | number>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void }) { return <div className="seg" role="group" aria-label={label} style={{ "--n": options.length, "--i": Math.max(0, options.findIndex(([v]) => v === value)) } as CSSProperties}>{options.map(([v, t]) => <button type="button" key={v} aria-pressed={v === value} onClick={() => onChange(v)}>{t}</button>)}</div>; }
-/** A plain shirt in the club's colours. Clubs without known colours show their letters on grey. */
-export function Shirt({ id }: { id?: number }) {
-  const { player, club } = useApp(), p = id ? player(id) : undefined, c = p ? club(p.team).short : "", k = p?.pos === 1 && kit(c) ? KEEPER : kit(c);
-  return <svg className="shirt" viewBox="0 0 48 44" aria-hidden="true" style={k ? ({ "--body": k[0], "--arm": k[1] } as CSSProperties) : undefined}><path className="arm" d="M17 3 7 7.500a3 3 0 0 0-1.600 1.700L1.800 18a1.500 1.500 0 0 0 .8 2l5.600 2.400a1.500 1.500 0 0 0 1.900-.7L12 18h24l1.900 3.700a1.500 1.500 0 0 0 1.900.7l5.600-2.400a1.500 1.500 0 0 0 .8-2l-3.600-8.800A3 3 0 0 0 41 7.500L31 3c-1.500 5-12.500 5-14 0Z" /><path className="body" d="M17 3 12 5.300v33.200a2.500 2.500 0 0 0 2.500 2.500h19a2.500 2.500 0 0 0 2.500-2.500V5.300L31 3c-1.500 5-12.500 5-14 0Z" />{p && !k && <text x="24" y="29">{c}</text>}</svg>;
-}
-/** Name, price and club on one line of a list, with room for anything on the right. */
-export function Who({ id, sub, children }: { id: number; sub?: ReactNode; children?: ReactNode }) { const { player, club, open } = useApp(), p = player(id)!; return <><Shirt id={id} /><div className="who-text"><button type="button" className="link" onClick={() => open(id)}>{p.name}</button><span className="muted small">{sub ?? `${club(p.team).short} ${POS_NAME[p.pos]}, ${money(p.cost)}`}</span>{flagged(p) && <Status p={p} />}</div>{children}</>; }
-export function Pitch({ l, gw, note, added = [], label }: { l: Lineup; gw: number; note?: (id: number) => string | null; added?: number[]; label: string }) {
-  const { player, open } = useApp();
-  const cell = (id: number) => { const p = player(id); if (!p) return null; const mark = id === l.captain ? "C" : id === l.vice ? "V" : "", n = note?.(id); return <button type="button" key={id} className={`pick${added.includes(id) ? " in" : ""}`} onClick={() => open(id)}><span className="kit"><Shirt id={id} />{mark && <span className="cap"><span aria-hidden="true">{mark}</span><span className="sr">{mark === "C" ? "Captain" : "Vice-captain"}</span></span>}{flagged(p) && <span className="flag"><span aria-hidden="true">!</span><span className="sr">Flagged</span></span>}</span><span className="who">{p.name}</span><span className="plate">{n ? <span className="fx fp"><span>{n}</span></span> : <Fx team={p.team} gw={gw} />}</span></button>; };
-  return <section className="pitch" aria-label={label}>{([1, 2, 3, 4] as const).map((pos) => <div className="line" key={pos}>{l.xi.filter((i) => l.pos[i] === pos).map(cell)}</div>)}<div className="line bench" aria-label="Bench">{l.bench.map(cell)}</div></section>;
-}
-export function Table({ label, head, children, tall }: { label: string; head: ReactNode; children: ReactNode; tall?: boolean }) { return <div className={`scroll${tall ? " tall" : ""}`} role="region" aria-label={label} tabIndex={0}><table><thead><tr>{head}</tr></thead><tbody>{children}</tbody></table></div>; }
-export function Back({ to, children }: { to: string; children: ReactNode }) { const { go } = useApp(); return <button type="button" className="back" onClick={() => go(to)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m14.500 5-7 7 7 7" /></svg>{children}</button>; }
-/** A row that opens another screen. */
-export function Door({ to, title, sub }: { to: string; title: string; sub: string }) { const { go } = useApp(); return <button type="button" className="door" onClick={() => go(to)}><span><b>{title}</b><span className="muted small">{sub}</span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9.500 5 7 7-7 7" /></svg></button>; }
+export const HORIZONS: [number, string][] = [[1, "1"], [3, "3"], [5, "5"]];
+/** A row that leads somewhere. */
+export const Door = ({ title, sub, onClick, last }: { title: ReactNode; sub?: ReactNode; onClick: () => void; last?: boolean }) => <button type="button" className={`li tall${last ? " last" : ""}`} onClick={onClick}><span className="grow"><b>{title}</b>{sub && <span className="two">{sub}</span>}</span><Icon name="go" /></button>;
+export const Trio = ({ items, words }: { items: [string, ReactNode][]; words?: boolean }) => <dl className={words ? "trio words" : "trio"}>{items.map(([k, v]) => <div key={k}><dd><b>{v}</b></dd><dt><span className="two">{k}</span></dt></div>)}</dl>;
+export function Table({ label, head, children, fit, tall }: { label: string; head: ReactNode; children: ReactNode; fit?: boolean; tall?: boolean }) { return <div className={`scroll${tall ? " big-table" : ""}`} role="region" aria-label={label} tabIndex={0}><table className={fit ? "fit" : undefined}><thead><tr>{head}</tr></thead><tbody>{children}</tbody></table></div>; }
+export const Bones = ({ n = 6, label }: { n?: number; label: string }) => <div role="status"><span className="sr">{label}</span>{Array.from({ length: n }, (_, i) => <div className="li" key={i} aria-hidden="true"><span className="bone" /><span className="bone" style={{ width: `${46 - (i % 3) * 9}%` }} /></div>)}</div>;

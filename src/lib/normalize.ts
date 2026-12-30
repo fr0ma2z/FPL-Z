@@ -63,7 +63,7 @@ export function buildSnapshot(a: { mode: "live" | "demo"; season: string; now: n
   // Four decimals are plenty for display and halve the download.
   const slim = JSON.parse(JSON.stringify(f, (_, v) => (typeof v === "number" ? Math.round(v * 1e4) / 1e4 : v)));
   return { mode: a.mode, season: a.season, asOf: new Date(a.now).toISOString(), sources: a.sources, events: a.events, currentGw: a.events.find((e) => e.isCurrent)?.id ?? null, nextGw: next?.id ?? null, deadline: next?.deadline ?? null, windowAmbiguous: passed, rules: a.rules, chips: a.chips, clubs: a.clubs, players: a.players, fixtures: a.fixtures, clubStats: clubStats(a.clubs, a.players, a.fixtures, a.history), forecast: slim,
-    learned: { gws: a.events.filter((e) => e.finished).length, now: underway(a.events, a.fixtures), games: [...a.history.values()].reduce((n, r) => n + r.filter((x) => x.min > 0).length, 0), seasons: a.mode === "live" ? memory.seasons : [], before: a.mode === "live" ? memory.games : 0 } };
+    learned: { matches: a.fixtures.filter((f) => f.finished).length, gws: a.events.filter((e) => e.finished).length, now: underway(a.events, a.fixtures), games: [...a.history.values()].reduce((n, r) => n + r.filter((x) => x.min > 0).length, 0), seasons: a.mode === "live" ? memory.seasons : [], before: a.mode === "live" ? memory.games : 0 } };
 }
 
 /** Free transfers for the next gameweek, rebuilt from public history. An estimate the manager must confirm. */
