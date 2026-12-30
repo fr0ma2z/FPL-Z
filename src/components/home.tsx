@@ -42,7 +42,7 @@ export function useHome(late: string): Scene {
   const wrong = bad ? `${bad}. Data from ${at}` : a.state === "blocked" ? a.why[0] : late, bar = { tab: "today", tabs: true, go }, tools = <Round icon="more" label="Menu" onClick={() => nav({ sheet: "menu" })} />, learned = hello && !wrong ? `Learned from ${plural(s.learned.matches, "match", "matches")}` : "";
   if (p && r) {
     const e = s.events.find((x) => x.id === p.gw), first = s.fixtures.filter((f) => f.gw === p.gw && f.kickoff).map((f) => f.kickoff!).sort()[0], l = p.lineup;
-    const line = r.state === "before" ? (first ? `first match ${time(first, "day")}` : "no match yet") : r.left ? `${plural(r.left, "player")} to play` : e?.average ? `the average is ${e.average}` : r.state === "done" ? "final score" : "all played";
+    const line = r.state === "before" ? (first ? `first match ${time(first, "day")}` : "no match yet") : r.on || r.left ? [r.on && `${r.on} playing now`, r.left && `${r.on ? r.left : plural(r.left, "player")} to play`].filter(Boolean).join(", ") : e?.average ? `the average is ${e.average}` : r.state === "done" ? "final score" : "all played";
     return { id: `home ${wrong || learned}`, title: plural(r.total, "point"), sub: wrong || learned || `Gameweek ${p.gw}, ${line}`, open: () => nav({ sheet: "score" }), tools, bar,
       men: men(l.xi, l.bench, (id) => { const v = r.points.get(id), team = player(id).team; return { arm: id === l.captain ? "C" : id === l.vice ? "V" : undefined, under: v == null ? <Fx team={team} gw={p.gw} /> : <><span className="fx pts">{v} {v === 1 ? "pt" : "pts"}</span><Fx team={team} gw={p.gw} left /></> }; }) };
   }
@@ -65,5 +65,5 @@ function Scored() {
   return <Sheet tall cap={<><p className="two">Gameweek {p.gw}</p><Title>{plural(r.total, "point")}</Title></>}>
     <dl className="pairs">{e?.average ? <div><dt>Average of all managers</dt><dd>{e.average}</dd></div> : null}{z && <div><dt>Your season</dt><dd>{int(z.points)} points</dd></div>}{z?.rank && <div><dt>Overall rank</dt><dd>{int(z.rank)}</dd></div>}</dl>
     {on.length > 0 && <><h2>Who scored</h2><ul>{on.map((i) => <li key={i}><Row id={i} marks={i === l.captain ? <span className="c" role="img" aria-label="Captain">C</span> : null}><b className="num">{r.points.get(i)}</b></Row></li>)}</ul></>}
-    <p className="two small">{r.state === "playing" ? `${r.left ? `${plural(r.left, "player")} still to play. ` : ""}Bonus points and automatic substitutions are added after the last match.` : r.state === "done" ? `Automatic substitutions are counted. ${player(l.captain).name} was captain.` : "The gameweek has not started."}</p></Sheet>;
+    <p className="two small">{r.state === "playing" ? `${r.on ? `${plural(r.on, "player")} on the pitch now. ` : ""}${r.left ? `${plural(r.left, "player")} still to play. ` : ""}Bonus points and automatic substitutions are added after the last match.` : r.state === "done" ? `Automatic substitutions are counted. ${player(l.captain).name} was captain.` : "The gameweek has not started."}</p></Sheet>;
 }
