@@ -19,10 +19,10 @@ export function popularSquad(s: Snapshot, budget = 1000): { id: number; sell: nu
 /** Reads an FPL team ID from a pasted link or a plain number. */
 export function parseEntry(text: string): { id: number } | { error: string } {
   let t = text.trim(); if (!t) return { error: "Paste your FPL team link." }; try { t = decodeURIComponent(t); } catch { /* a stray % is not an encoded link */ }
-  if (/draft\.premierleague/i.test(t)) return { error: "That is an FPL Draft link. FPL Z works with the main Fantasy Premier League game." };
+  if (/draft\.premierleague/i.test(t)) return { error: "That is an FPL Draft link. FPL Z needs one from the main game." };
   const m = /^(?:(?:my\s+)?(?:team\s+)?id\s*[:#]?\s*|#)?(\d{1,10})$/i.exec(t.replace(/(?<=\d)[,. ](?=\d{3}\b)/g, "")) ?? /(?:^|\/)entry\/(\d{1,10})(?:[/?#]|$)/i.exec(t), id = m ? Number(m[1]) : 0;
   if (id > 0) return { id };
-  if (/premierleague\.com/i.test(t) && !/leagues?\//i.test(t)) return { error: "That page has no team number in its address. On the FPL website, tap Points, then copy the address of that page." };
-  if (/leagues?\//i.test(t)) return { error: "That is a league link. Open the Points page on the FPL site and copy that link." };
-  return { error: "No team number found. The link looks like fantasy.premierleague.com/entry/123456/event/18." };
+  if (/premierleague\.com/i.test(t) && !/leagues?\//i.test(t)) return { error: "No team number in that link. Open Points on the FPL website first." };
+  if (/leagues?\//i.test(t)) return { error: "That is a league link. Open Points on the FPL website first." };
+  return { error: "No team number in that. Paste the link of your Points page." };
 }

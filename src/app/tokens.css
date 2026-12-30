@@ -4,7 +4,7 @@
 :root, ::backdrop {
   --white: #fefffa; --mist: #f0f1ec; --hair: #e6e7e2; --edge: #a3a4a7;
   --gray: #404147; --ink: var(--gray); --ink-2: #66676e; --cloth: #a9aaad; --scrim: rgb(18 40 26 / 0.42);
-  --cap: var(--white); --cap-on: var(--ink); --cap-round: var(--mist); /* the top of a sheet */
+  --cap: var(--white); --cap-on: var(--ink); --cap-2: var(--ink-2); --cap-round: var(--mist); /* the top of a sheet */
   --blue: #054861; --on-blue: #fefffa; --bad: #a3271f;
   /* FPL's difficulty colours: green easy, gray medium, red hard. Used for nothing else. */
   --f1: #0a6b3d; --f1-on: #fefffa; --f2: #2fbf71; --f2-on: #10261a; --f3: #cbccca; --f3-on: #2a2b30; --f4: #d42f45; --f4-on: #fefffa; --f5: #7d1128; --f5-on: #fefffa;
@@ -13,7 +13,7 @@
   --grass: radial-gradient(130% 55% at 20% 0, rgb(255 255 255 / 0.07), transparent 70%), linear-gradient(180deg, #3c7a49, #336e3e 55%, #2a6036); --turf: #2a6036; --mow: rgb(255 255 255 / 0.045); --chalk: rgb(255 255 255 / 0.45); --halo: #35713f; --on: #fff; --on-2: #fff;
   --ghost: grayscale(1) brightness(1.6) contrast(0.6) opacity(0.34); --ghost-sub: grayscale(0.75) opacity(0.6); --glow: rgb(255 255 255 / 0.5); --step: rgb(255 255 255 / 0.3); --step-on: #fff;
   /* What stands on it: the dock, the tabs, the round buttons and the badges */
-  --sky: none; --sky-end: 0px; --pane: rgb(255 255 255 / 0.14); --pane-on: #fff; --pane-edge: inset 0 0 0 0.75px rgb(255 255 255 / 0.26), inset 0 1px 0 rgb(255 255 255 / 0.22); --knob: rgb(255 255 255 / 0.16);
+  --sky: none; --sky-end: 0px; --pane: rgb(255 255 255 / 0.13); --pane-on: #fff; --pane-edge: inset 0 0 0 0.75px rgb(255 255 255 / 0.26), inset 0 1px 0 rgb(255 255 255 / 0.22); --knob: rgb(6 36 18 / 0.3); --track: rgb(8 40 20 / 0.24);
   --tabs: rgb(8 40 20 / 0.24); --tabs-on: #fff; --tabs-edge: var(--pane-edge); --blob: rgb(255 255 255 / 0.2); --round: var(--pane); --round-edge: var(--pane-edge);
   /* the top of a player's file */ --file: var(--grass); --file-on: #fff; --file-line: var(--chalk); --file-round: var(--pane);
   --arm: #fff; --arm-on: #1c1c1e; --arm-edge: none; --pts: #fff; --pts-on: #26272c; --pts-sub: #fff; --pts-sub-on: #26272c;
@@ -28,8 +28,8 @@
 :root[data-look="palette"] {
   --grass: var(--white); --turf: #fefffa; --mow: #f7f8f2; --chalk: var(--blue); --halo: #fefffa; --on: var(--gray); --on-2: var(--ink-2);
   --ghost: grayscale(1) opacity(0.26); --ghost-sub: grayscale(1) brightness(2.4) opacity(0.55); --glow: rgb(5 72 97 / 0.22); --step: rgb(255 255 255 / 0.3); --step-on: #fff;
-  --cap: var(--gray); --cap-on: var(--white); --cap-round: rgb(254 255 250 / 0.15);
-  --sky: var(--gray); --sky-end: 10px; --pane: var(--gray); --pane-on: var(--white); --pane-edge: none; --knob: rgb(254 255 250 / 0.16);
+  --cap: var(--gray); --cap-on: var(--white); --cap-2: var(--white); --cap-round: rgb(254 255 250 / 0.15);
+  --sky: var(--gray); --sky-end: 10px; --pane: var(--gray); --pane-on: var(--white); --pane-edge: none; --knob: rgb(254 255 250 / 0.16); --track: rgb(254 255 250 / 0.15);
   --tabs: var(--white); --tabs-on: var(--gray); --tabs-edge: 0 0 0 1px var(--hair), 0 6px 20px rgb(64 65 71 / 0.1); --blob: #eceee8; --round: rgb(254 255 250 / 0.15); --round-edge: none;
   --file: var(--gray); --file-on: var(--white); --file-line: rgb(254 255 250 / 0.4); --file-round: rgb(254 255 250 / 0.15);
   --arm: var(--blue); --arm-on: #fff; --arm-edge: 0 0 0 2px var(--white); --pts: var(--gray); --pts-on: #fff; --pts-sub: var(--white); --pts-sub-on: var(--gray);
