@@ -8,11 +8,12 @@ const mem = (g.__fplz ??= { store: new Map(), flight: new Map(), failed: new Map
 export const clearCache = () => { mem.store.clear(); mem.flight.clear(); mem.failed.clear(); };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export async function getJson(url: string, headers: Record<string, string> = {}, tries = 3): Promise<unknown> {
+/** `keep` stores the answer outside this server for that many seconds, so a new server does not ask the source again. */
+export async function getJson(url: string, headers: Record<string, string> = {}, tries = 3, keep = 0): Promise<unknown> {
   for (let i = 1; ; i++) {
     let err: UpstreamError, wait = 400 * 2 ** (i - 1) + Math.random() * 300;
     try {
-      const res = await fetch(url, { headers: { accept: "application/json", "user-agent": "FPL-Z/0.1 (private research)", ...headers }, redirect: "error", cache: "no-store", signal: AbortSignal.timeout(20_000) });
+      const res = await fetch(url, { headers: { accept: "application/json", "user-agent": "FPL-Z/0.1 (private research)", ...headers }, redirect: "error", ...(keep ? { next: { revalidate: keep } } : { cache: "no-store" as const }), signal: AbortSignal.timeout(20_000) });
       if (res.ok) { try { return await res.json(); } catch { err = new UpstreamError("The source returned a page that is not valid data.", res.status, false); } }
       else {
         const after = Number(res.headers.get("retry-after")); if (after > 0) wait = after * 1000;

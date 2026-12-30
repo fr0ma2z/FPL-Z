@@ -1,10 +1,11 @@
 /**
- * Fits model constants on finished seasons. The current season is held out and never used here.
- * Run: npx tsx scripts/train.ts 2024-25,2025-26 fplz-2 <output file>
+ * Fits the model on finished seasons. The current season is held out and never used here: the app learns it by itself.
+ * Run: npx tsx scripts/train.ts 2024-25,2025-26 fplz-3 <folder>. Writes model-params.json and model-memory.json.
  */
 import { writeFileSync } from "node:fs";
 import { season, inputAt, type Season } from "./archive";
-import { forecast, startFeatures, sigmoid, type Params } from "../src/lib/model";
+import { forecast, type Params } from "../src/lib/model";
+import { add, constants, startRows, startWeights, totals, type Learner, type StartRow, type Stored, type Totals } from "../src/lib/learn";
 
 const P: Params = {
   version: process.argv[3] ?? "fplz-1", start: { w: [], half: 2, prior: 1 }, rate: { half: 14, kXg: 6, kXa: 6, kOther: 6, goalMix: 0.2 },
@@ -13,40 +14,18 @@ const P: Params = {
 };
 const r4 = (x: number) => Math.round(x * 1e4) / 1e4;
 
-function priors(all: Season[]) {
-  let g = 0, xa = 0, long = 0, st = 0, came = 0, bench = 0;
-  for (const key of ["xg", "xa", "saves", "dc", "bonus", "yc"] as const) for (const pos of [1, 2, 3, 4]) {
-    // Defensive contributions were not recorded in 2024-25, so that one prior needs a later season.
-    const use = key === "dc" ? all.filter((s) => s.name >= "2025") : all; if (!use.length) throw new Error("Add 2025-26 for defensive contributions."); let sw = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;
-    for (const src of use) for (const [id, rows] of src.history) for (const r of rows) {
-      const p = src.at.get(r.gw)!.get(id)!; if (p.pos !== pos || !r.min) continue;
-      const w = r.min / 90, x = p.cost - 50, y = r[key] / w; sw += w; sx += w * x; sy += w * y; sxx += w * x * x; sxy += w * x * y;
-    }
-    const slope = (sw * sxy - sx * sy) / (sw * sxx - sx * sx); P.priors[key][pos] = { base: r4((sy - slope * sx) / sw), slope: r4(slope) };
+const people = (s: Season): Learner[] => { const m = new Map<number, Learner>(); for (const g of s.at.values()) for (const p of g.values()) m.set(p.id, { id: p.id, pos: p.pos, cost: p.cost }); return [...m.values()]; };
+const costIn = (s: Season) => (p: Learner, gw: number) => s.at.get(gw)?.get(p.id)?.cost ?? p.cost;
+/** Both seasons as running totals. The app adds the current season's to these by itself after every match. */
+function stored(all: Season[]): Stored {
+  let t: Totals | null = null, games = 0; const rows: StartRow[] = [];
+  for (const s of all) {
+    const x = totals(people(s), s.history, s.fixtures, 99, costIn(s)); rows.push(...startRows(people(s), s.history, 99, P, costIn(s))); for (const r of s.history.values()) games += r.filter((q) => q.min > 0).length;
+    // Defensive contributions were not recorded in 2024-25, so that one line needs a later season.
+    if (s.name < "2025") for (const pos of [1, 2, 3, 4]) x.rates.dc[pos] = [0, 0, 0, 0, 0]; t = t ? add(t, x) : x;
   }
-  for (const s of all) for (const rows of s.history.values()) for (const r of rows) {
-    g += r.a; xa += r.xa; const recent = rows.some((q) => q.gw < r.gw && q.gw >= r.gw - 3 && q.min > 0);
-    if (r.starts) { st++; if (r.min / r.fixtures.length >= 60) long++; } else if (recent) { bench++; if (r.min) came++; }
-  }
-  P.assistPerXa = r4(g / xa); P.p60.base = r4(long / st); P.sub.base = r4(came / bench);
-  let goals = 0, k = 0, h = 0, a = 0; for (const s of all) for (const f of s.fixtures) if (f.finished) { goals += f.hs! + f.as!; h += f.hs!; a += f.as!; k += 2; }
-  P.team.mu = r4(goals / k); P.team.home = r4(Math.sqrt(h / a));
-}
-function fitStart(all: Season[]) {
-  const X: number[][] = [], Y: number[] = [];
-  for (const s of all) for (const gw of s.gws) if (gw >= 3) for (const p of s.at.get(gw)!.values()) {
-    const past = s.history.get(p.id)!.filter((r) => r.gw < gw);
-    X.push(startFeatures(past, p.cost, p.pos, P)); Y.push(p.starts > 0 ? 1 : 0);
-  }
-  // Newton steps for ridge logistic regression.
-  let w = new Array(X[0].length).fill(0) as number[]; const d = w.length;
-  for (let it = 0; it < 12; it++) {
-    const H = Array.from({ length: d }, (_, i) => Array.from({ length: d + 1 }, (_, j) => (i === j ? 1 : 0) as number)); w.forEach((v, i) => { H[i][d] = -v; });
-    X.forEach((x, i) => { const q = sigmoid(x.reduce((a, v, j) => a + v * w[j], 0)), v = q * (1 - q); for (let a = 0; a < d; a++) { H[a][d] += (Y[i] - q) * x[a]; for (let b = 0; b < d; b++) H[a][b] += v * x[a] * x[b]; } });
-    for (let c = 0; c < d; c++) { let pv = c; for (let r = c; r < d; r++) if (Math.abs(H[r][c]) > Math.abs(H[pv][c])) pv = r; [H[c], H[pv]] = [H[pv], H[c]]; for (let r = 0; r < d; r++) if (r !== c) { const k = H[r][c] / H[c][c]; for (let j = c; j <= d; j++) H[r][j] -= k * H[c][j]; } }
-    w = w.map((v, i) => v + H[i][d] / H[i][i]);
-  }
-  P.start.w = w.map(r4);
+  const n = 8, start = startWeights({ w: new Array(n).fill(0), h: Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => (i === j ? 1 : 0))) }, rows);
+  return { seasons: all.map((s) => s.name), games, totals: JSON.parse(JSON.stringify(t, (_, v) => (typeof v === "number" ? r4(v) : v))), start: { w: start.w.map(r4), h: start.h.map((r) => r.map((v) => Math.round(v * 100) / 100)) } };
 }
 function loss(all: Season[]): number {
   let e = 0, k = 0;
@@ -57,7 +36,7 @@ function loss(all: Season[]): number {
   return Math.sqrt(e / k);
 }
 const all = await Promise.all((process.argv[2] ?? "2024-25,2025-26").split(",").map(season));
-priors(all); fitStart(all);
+const S = stored(all), rounded = JSON.parse(JSON.stringify(constants(S.totals, P), (_, v) => (typeof v === "number" ? r4(v) : v))) as Params; Object.assign(P, rounded, { start: { ...P.start, w: S.start.w } });
 let best = loss(all); console.log("start", best);
 const grid: [string, number[], (v: number) => void, () => number][] = [
   ["team.k", [3, 5, 8, 12], (v) => { P.team.k = v; }, () => P.team.k], ["team.priorSlope", [0.1, 0.2, 0.3], (v) => { P.team.priorSlope = v; }, () => P.team.priorSlope],
@@ -66,4 +45,4 @@ const grid: [string, number[], (v: number) => void, () => number][] = [
   ["rate.kOther", [4, 8, 14], (v) => { P.rate.kOther = v; }, () => P.rate.kOther], ["rate.goalMix", [0, 0.2, 0.4], (v) => { P.rate.goalMix = v; }, () => P.rate.goalMix],
 ];
 for (const [name, vals, set, get] of grid) { let keep = get(); for (const v of vals) { if (v === keep) continue; set(v); const l = loss(all); if (l < best - 1e-5) { best = l; keep = v; } } set(keep); console.log(name, keep, best.toFixed(4)); }
-writeFileSync(process.argv[4] ?? "src/lib/model-params.json", JSON.stringify(P, null, 2) + "\n"); console.log(JSON.stringify(P));
+const dir = process.argv[4] ?? "src/lib"; writeFileSync(`${dir}/model-params.json`, JSON.stringify(P, null, 2) + "\n"); writeFileSync(`${dir}/model-memory.json`, JSON.stringify(S) + "\n"); console.log(JSON.stringify(P));

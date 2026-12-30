@@ -3,6 +3,9 @@ import { readPicked } from "@/lib/entry";
 import type { Picked } from "@/lib/decision";
 import { Bootstrap, Fixtures, History, Live, Picks, Summary, Transfers } from "@/lib/fpl-schema";
 import { buildSnapshot, chipsLeft, estimateFree, readRules, toChips, toFixtures, toHistory, toPlayers, type HistoryMap } from "@/lib/normalize";
+import { memory } from "@/lib/learn";
+import { params } from "@/lib/model";
+import { moved, replay, type Week } from "@/lib/replay";
 import { saleValue } from "@/lib/rules";
 import type { PastSeason, Snapshot, SourceState } from "@/lib/types";
 import type { z } from "zod";
@@ -11,9 +14,9 @@ import { cached, getJson, UpstreamError } from "./http";
 
 const base = () => process.env.FPL_BASE_URL ?? "https://fantasy.premierleague.com/api/";
 const MIN = 60_000;
-async function read<S extends z.ZodType>(path: string, schema: S, ttl: number) {
+async function read<S extends z.ZodType>(path: string, schema: S, ttl: number, keep = false) {
   return cached(`fpl:${path}`, ttl, async () => {
-    const r = schema.safeParse(await getJson(base() + path));
+    const r = schema.safeParse(await getJson(base() + path, {}, 3, keep ? ttl / 1000 : 0));
     if (!r.success) throw new UpstreamError(`FPL changed its data format (${r.error.issues[0].path.slice(0, 4).join(".")}).`, null, false);
     return r.data as z.infer<S>;
   });
@@ -28,7 +31,7 @@ export async function liveData(): Promise<Built> {
   // Settled gameweeks are kept for six hours so later FPL corrections still arrive; the two newest are checked more often.
   // The gameweek being played joins in as soon as one of its matches is over, so forecasts learn from it the same night.
   const now = b.data.events.find((e) => e.is_current && !e.finished)?.id, want = now != null && f.data.some((x) => x.event === now && (x.finished || x.finished_provisional)) ? [...done, now] : done;
-  const weeks = await limit(want, 4, async (gw) => { try { const r = await read(`event/${gw}/live/`, Live, gw === now ? 5 * MIN : gw >= done.length - 1 ? 30 * MIN : 360 * MIN); return { gw, ...r }; } catch { return null; } });
+  const weeks = await limit(want, 4, async (gw) => { try { const old = gw < done.length - 1, r = await read(`event/${gw}/live/`, Live, gw === now ? 5 * MIN : old ? 360 * MIN : 30 * MIN, old); return { gw, ...r }; } catch { return null; } });
   const got = weeks.filter((w) => w != null), missing = want.length - got.length;
   const src = (name: string, x: { retrievedAt: string; stale: boolean; error: string | null }): SourceState => ({ name, retrievedAt: x.retrievedAt, stale: x.stale, error: x.error });
   const sources = [src("FPL players and prices", b), src("FPL fixtures", f)];
@@ -41,6 +44,13 @@ export async function liveData(): Promise<Built> {
     return { snapshot, history };
   });
   return data;
+}
+export interface Learning { newest: number | null; next: number | null; weeks: Week[]; moved: Record<number, [number, number]> }
+/** How close the forecast came in every finished gameweek, and what the newest matches changed. Uses only data already read, so it asks FPL for nothing. */
+export async function learning(mode: string | null): Promise<Learning> {
+  const { snapshot: s, history } = await data(mode), finished = s.events.filter((e) => e.finished).map((e) => e.id), newest = s.learned.now?.gw ?? finished.at(-1) ?? null, next = s.nextGw;
+  const { data: d } = await cached(`learning:${[s.mode, s.season, next, newest, finished.length, s.learned.games]}`, 360 * MIN, async () => { const input = { players: s.players, history, fixtures: s.fixtures, rules: s.rules, params, memory }; return { newest, next, weeks: replay(input, finished), moved: newest && next ? moved(input, newest, next) : {} }; });
+  return d;
 }
 export async function data(mode: string | null): Promise<Built> { return mode === "demo" ? demoData(Date.now()) : liveData(); }
 

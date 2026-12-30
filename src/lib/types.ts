@@ -61,10 +61,12 @@ export interface PlayerForecast { gws: Record<number, Proj>; sim: Record<number,
 export interface MatchRates { id: number; gw: number; home: number; away: number; lh: number; la: number }
 export interface Forecast { version: string; gws: number[]; players: Record<number, PlayerForecast>; matches: Record<number, MatchRates>; trainedOnGws: number }
 
+/** What the forecast was built from: this season's results so far, and the finished seasons stored with the app. */
+export interface Learned { gws: number; now: { gw: number; done: number; of: number } | null; games: number; seasons: string[]; before: number }
 export interface SourceState { name: string; retrievedAt: string | null; stale: boolean; error: string | null }
 export interface Snapshot {
   mode: "live" | "demo"; season: string; asOf: string; sources: SourceState[];
   events: GwEvent[]; currentGw: number | null; nextGw: number | null; deadline: string | null;
   windowAmbiguous: boolean;
-  rules: Rules; chips: ChipWindow[]; clubs: Club[]; players: Player[]; fixtures: Fixture[]; clubStats: Record<number, ClubStat>; forecast: Forecast;
+  rules: Rules; chips: ChipWindow[]; clubs: Club[]; players: Player[]; fixtures: Fixture[]; clubStats: Record<number, ClubStat>; forecast: Forecast; learned: Learned;
 }
