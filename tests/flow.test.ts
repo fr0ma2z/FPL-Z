@@ -52,7 +52,7 @@ describe("checking one player", () => {
     const l = singles(s, m, "fplz", s.forecast.gws).options, other = l[l.length >> 1].move.in, b = look(other); expect(b.owned).toBe(false); expect(b.option!.move.in).toBe(other); expect(b.option!.net).toBe(Math.max(...l.filter((o) => o.move.in === other).map((o) => o.net))); expect(b.better).toBeGreaterThanOrEqual(0); expect(b.better).toBeLessThanOrEqual(1);
   });
   it("says why there is none", () => {
-    const dear = [...s.players].filter((p) => !own.has(p.id) && p.eligible).sort((a, b) => b.cost - a.cost)[0], poor = m.squad.map((o) => ({ ...o, sell: 40 })); expect(look(dear.id, { squad: poor, bank: 0 })).toMatchObject({ option: null, why: expect.stringMatching(/^He costs £\d+\.\dm more than you can spend\.$/) });
+    const dear = [...s.players].filter((p) => !own.has(p.id) && p.eligible).sort((a, b) => b.cost - a.cost)[0], poor = m.squad.map((o) => ({ ...o, sell: 40 })); expect(look(dear.id, { squad: poor, bank: 0 })).toMatchObject({ option: null, why: expect.stringMatching(/^£\d+\.\dm more than you can spend\.$/) });
     expect(look(m.squad[7].id, { locks: [m.squad[7].id] }).why).toBe("You asked to keep him."); expect(look(dear.id, { bank: 900, recent: [{ out: dear.id, in: m.squad[3].id, gw: G - 1, time: "" }] }).why).toBe(`You sold him for Gameweek ${G - 1}.`);
   });
 });

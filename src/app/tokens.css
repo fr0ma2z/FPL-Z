@@ -1,15 +1,36 @@
 /* Every colour, font and timing in FPL Z lives here. Restyle the app by editing this file.
-   The owner's palette and split: 60% ghost white, 30% cool gray, 10% freezing blue.
-   Gray and blue are equally dark, so they never touch. White always stands between them.
-   White is your team, gray says where you are, blue is the one thing to do. */
+   The app is one football pitch. Blue is only for the one thing to do, and white sheets hold everything you read.
+   The palette is the owner's: ghost white, cool gray and freezing blue. */
 :root, ::backdrop {
-  /* 60 */ --white: #fefffa; --mist: #eff0ed; --hair: #e4e5e2; --edge: #a3a4a7;
-  /* 30 */ --gray: #404147; --ink: var(--gray); --ink-2: #66676e; --on: #fefffa; --on-2: #cfd0d0; --glass: rgb(254 255 250 / 0.14); --glass-2: rgb(254 255 250 / 0.24); --scrim: rgb(42 43 48 / 0.5); --cloth: #a9aaad;
-  /* 10 */ --blue: #054861;
+  --white: #fefffa; --mist: #f0f1ec; --hair: #e6e7e2; --edge: #a3a4a7;
+  --gray: #404147; --ink: var(--gray); --ink-2: #66676e; --cloth: #a9aaad; --scrim: rgb(18 40 26 / 0.42);
+  --cap: var(--white); --cap-on: var(--ink); --cap-round: var(--mist); /* the top of a sheet */
+  --blue: #054861; --on-blue: #fefffa; --bad: #a3271f;
   /* FPL's difficulty colours: green easy, gray medium, red hard. Used for nothing else. */
   --f1: #0a6b3d; --f1-on: #fefffa; --f2: #2fbf71; --f2-on: #10261a; --f3: #cbccca; --f3-on: #2a2b30; --f4: #d42f45; --f4-on: #fefffa; --f5: #7d1128; --f5-on: #fefffa;
-  --bad: #a3271f;
+
+  /* The pitch */
+  --grass: radial-gradient(130% 55% at 20% 0, rgb(255 255 255 / 0.07), transparent 70%), linear-gradient(180deg, #3c7a49, #336e3e 55%, #2a6036); --turf: #2a6036; --mow: rgb(255 255 255 / 0.045); --chalk: rgb(255 255 255 / 0.45); --halo: #35713f; --on: #fff; --on-2: #fff;
+  --ghost: grayscale(1) brightness(1.6) contrast(0.6) opacity(0.34); --ghost-sub: grayscale(0.75) opacity(0.6); --glow: rgb(255 255 255 / 0.5); --step: rgb(255 255 255 / 0.3); --step-on: #fff;
+  /* What stands on it: the dock, the tabs, the round buttons and the badges */
+  --sky: none; --sky-end: 0px; --pane: rgb(255 255 255 / 0.14); --pane-on: #fff; --pane-edge: inset 0 0 0 0.75px rgb(255 255 255 / 0.26), inset 0 1px 0 rgb(255 255 255 / 0.22); --knob: rgb(255 255 255 / 0.16);
+  --tabs: rgb(8 40 20 / 0.24); --tabs-on: #fff; --tabs-edge: var(--pane-edge); --blob: rgb(255 255 255 / 0.2); --round: var(--pane); --round-edge: var(--pane-edge);
+  /* the top of a player's file */ --file: var(--grass); --file-on: #fff; --file-line: var(--chalk); --file-round: var(--pane);
+  --arm: #fff; --arm-on: #1c1c1e; --arm-edge: none; --pts: #fff; --pts-on: #26272c; --pts-sub: #fff; --pts-sub-on: #26272c;
+
   --font: "Montserrat Variable", Montserrat, system-ui, sans-serif;
-  --spring: linear(0, 0.21 6%, 0.72 14%, 1.1 22%, 1.2 28%, 1.14 36%, 0.98 48%, 0.95 56%, 0.99 70%, 1.01 80%, 1);
+  /* Springs, worked out from response and damping. Glide carries players, spring is for small things that pop. */
+  --glide: linear(0, 0.007 1.5%, 0.026 3%, 0.061 4.8%, 0.105 6.5%, 0.206 9.8%, 0.545 19.8%, 0.641 23%, 0.725 26.3%, 0.791 29.3%, 0.851 32.5%, 0.899 35.8%, 0.937 39%, 0.969 42.8%, 0.992 46.8%, 1.008 51.2%, 1.017 56.3%, 1.019 65.8%, 1);
+  --spring: linear(0, 0.008 1.3%, 0.029 2.5%, 0.07 4%, 0.123 5.5%, 0.243 8.3%, 0.513 13.8%, 0.63 16.3%, 0.746 19%, 0.836 21.5%, 0.911 24%, 0.97 26.5%, 1.015 29%, 1.05 31.8%, 1.077 35.8%, 1.083 40.3%, 1.072 45.3%, 1.018 59.5%, 1 67.8%, 0.993 79%, 1);
   --soft: cubic-bezier(0.32, 0.72, 0, 1);
+}
+/* The second look keeps to the three palette colours: a white pitch with blue lines between two gray bands. Set data-look="palette" on the html element. */
+:root[data-look="palette"] {
+  --grass: var(--white); --turf: #fefffa; --mow: #f7f8f2; --chalk: var(--blue); --halo: #fefffa; --on: var(--gray); --on-2: var(--ink-2);
+  --ghost: grayscale(1) opacity(0.26); --ghost-sub: grayscale(1) brightness(2.4) opacity(0.55); --glow: rgb(5 72 97 / 0.22); --step: rgb(255 255 255 / 0.3); --step-on: #fff;
+  --cap: var(--gray); --cap-on: var(--white); --cap-round: rgb(254 255 250 / 0.15);
+  --sky: var(--gray); --sky-end: 10px; --pane: var(--gray); --pane-on: var(--white); --pane-edge: none; --knob: rgb(254 255 250 / 0.16);
+  --tabs: var(--white); --tabs-on: var(--gray); --tabs-edge: 0 0 0 1px var(--hair), 0 6px 20px rgb(64 65 71 / 0.1); --blob: #eceee8; --round: rgb(254 255 250 / 0.15); --round-edge: none;
+  --file: var(--gray); --file-on: var(--white); --file-line: rgb(254 255 250 / 0.4); --file-round: rgb(254 255 250 / 0.15);
+  --arm: var(--blue); --arm-on: #fff; --arm-edge: 0 0 0 2px var(--white); --pts: var(--gray); --pts-on: #fff; --pts-sub: var(--white); --pts-sub-on: var(--gray);
 }

@@ -3,64 +3,71 @@ import { useEffect, useState, type ReactNode } from "react";
 import { MIN_GAIN } from "@/lib/advice";
 import { carryOut, settled, swaps, undo, untouched, worth, type Answer } from "@/lib/answer";
 import { remind } from "@/lib/calendar";
-import { ahead, Bones, Door, flagged, Fx, list, pct, plural, pt, Run, Shirt, signed, Squad, word } from "./bits";
-import { nav } from "./nav";
-import { Act, Icon, Title, useDialog } from "./shell";
+import { settle } from "@/lib/formation";
+import { Door, Fx, list, plural, signed, word } from "./bits";
+import { nav, shut } from "./nav";
+import { Copy, Round, useMen, type BarProps, type Man, type Scene } from "./pitch";
+import { Sheet, Title } from "./shell";
 import { useApp } from "./state";
 import { at as asOf, useAnswer, useWork } from "./work";
 
 const FPL = "https://fantasy.premierleague.com/transfers";
-interface Step { art?: ReactNode; many?: boolean; disc: ReactNode; title: ReactNode; long?: boolean; body: ReactNode; name: string }
-/** A transfer added by hand while the steps are open starts them again from the new squad. */
-export function Steps() { const { m } = useApp(); return <Walk key={(m.recent ?? []).filter((x) => x.was).length} />; }
-/** The answer, one decision to a screen: the transfer, the captain, the lineup, then the finished team to copy into FPL. */
-function Walk() {
-  const { s, m, refresh, busy } = useApp(), { shut, ref, props } = useDialog(), a = useAnswer(), [r, keep] = useState<Answer | null>(null), [k, setK] = useState(0);
-  useWork("over", r?.advice.top ? { m, now: asOf(s), move: r.advice.top.move } : null); // ready by the time someone asks how sure it is
-  // The answer stays as it was when the steps were opened. New data in the background must not change it half way.
-  if (!r && a.state === "ready") keep(a.r);
-  useEffect(() => { if (k) ref.current?.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true }); }, [k, ref]);
-  const steps = useSteps(r), last = steps.length, step = steps[k], [from, setFrom] = useState<{ x: number; y: number } | null>(null);
-  const swipe = (x: number, y: number) => { if (!from || !r) return; const dx = x - from.x; setFrom(null); if (Math.abs(dx) < 60 || Math.abs(dx) < 1.5 * Math.abs(y - from.y)) return; setK((i) => Math.min(last, Math.max(0, i + (dx < 0 ? 1 : -1)))); };
-  const bar = <><div className="prog" role="img" aria-label={`Step ${k + 1} of ${last + 1}`} style={last ? undefined : { visibility: "hidden" }}>{Array.from({ length: last + 1 }, (_, i) => <i key={i} className={i <= k ? "on" : ""} />)}</div><nav aria-label="Steps">{k ? <button type="button" aria-label="Back" onClick={() => setK(k - 1)}><Icon name="back" /></button> : <span />}<button type="button" aria-label="Close" onClick={shut}><Icon name="x" /></button></nav></>;
-  return <dialog ref={ref} className="steps" aria-labelledby="sheet-title" {...props} onClick={undefined} onPointerDown={(e) => setFrom({ x: e.clientX, y: e.clientY })} onPointerUp={(e) => swipe(e.clientX, e.clientY)} onPointerCancel={() => setFrom(null)}>
-    {!r ? <><div className="show dark">{bar}<div className="title"><Title>{a.state === "busy" ? "Working it out" : "No advice right now"}</Title><p className="two">Gameweek {s.nextGw}</p></div></div>{a.state === "busy" ? <div className="say list"><Bones label="Comparing every transfer you can make" /></div> : <div className="say list"><ul className="dots">{(a.state === "blocked" ? a.why : ["Load your team first."]).map((x) => <li key={x}>{x}</li>)}</ul></div>}<div className="foot">{a.state === "busy" ? <Act mid disabled>One moment</Act> : <Act mid onClick={refresh} disabled={busy}>{busy ? "Refreshing" : "Refresh"}</Act>}</div></>
-      : step ? <><div className="show dark">{bar}<div className={step.many ? "art many" : "art"} key={k}>{step.art}</div><span className="disc num" key={`d${k}`}>{step.disc}</span></div><div className="say" key={`s${k}`}><h1 id="sheet-title" tabIndex={-1} className={step.long ? "long" : undefined}>{step.title}</h1>{step.body}</div><div className="foot"><Act mid onClick={() => setK(k + 1)}>{steps[k + 1] ? `Next: ${steps[k + 1].name}` : "See your team"}</Act></div></>
-        : <Finish r={r} bar={bar} shut={shut} />}</dialog>;
-}
-function useSteps(r: Answer | null): Step[] {
-  const { s, m, player, xp } = useApp(); if (!r) return [];
-  const name = (i: number) => player(i).name, { top, decision: d } = r.advice, n = r.gws.length, l = r.lineup, out: Step[] = [], sure = d.simulation && <Door last title="How sure is this?" sub={`Ahead in ${pct(d.simulation.pBetter).replace("%", "")} of 100 simulations`} onClick={() => nav({ sheet: "why" })} />;
-  if (r.act && top) {
-    const { out: a, in: b } = top.move, sold = m.recent?.find((x) => x.out === b);
-    out.push({ name: "transfer", art: <><Shirt id={a} off /><Icon name="arrow" /><Shirt id={b} /></>, disc: <>{signed(top.net, 0)}<small>points</small></>, long: Math.max(name(a).length, name(b).length) > 12, title: <><span>Sell {name(a)},</span><span>buy {name(b)}</span></>,
-      body: <><p className="two">Over {ahead(n)}{top.hit ? `, after the ${top.hit}-point cost` : ""}.{d.wait_for ? ` Wait until ${d.wait_for}.` : ""}{sold ? ` You sold ${name(b)} in Gameweek ${sold.gw}.` : ""}</p><div><Run id={b} gws={r.gws} /><Run id={a} gws={r.gws} />{sure}</div></> });
-  } else if (!r.done) {
-    const next = Math.min(s.rules.maxFree, m.free + 1);
-    out.push({ name: "transfer", art: top ? <><Shirt id={top.move.out} /><Icon name="same" /><Shirt id={top.move.in} /></> : <Shirt id={l.captain} />, disc: <>{next}<small>free next</small></>, title: m.free ? "Save your transfer" : "Make no transfer",
-      body: <><p className="two">{m.free ? "No swap beats your team clearly enough." : `Another transfer costs ${s.rules.hit} points, and none is worth it.`} You will have {plural(next, "free transfer")} next week{next === s.rules.maxFree && m.free === next ? ", the most FPL allows" : ""}.</p>{top && <div><p className="two small">The closest swap</p><Run id={top.move.in} gws={r.gws} /><Run id={top.move.out} gws={r.gws} />{sure}</div>}</> });
+interface Step { name: string; title: string; sub: string; men: Man[]; board?: ReactNode }
+/** The answer, one decision at a time on the same pitch: the transfer, the captain, the line-up, then the team to copy into FPL. */
+export function useSteps(open: boolean): { scene: Scene; more: ReactNode } | null {
+  const { s, m, player, xp, time, refresh, busy, setM, setLog } = useApp(), a = useAnswer(), men = useMen(), made = (m.recent ?? []).filter((x) => x.was).length;
+  const fresh = { open, made, k: 0, r: null as Answer | null, went: false }, [st, set] = useState(fresh), [moved, setMoved] = useState(-1), [note, setNote] = useState("");
+  // The answer stays as it was when the steps were opened, so new data in the background cannot change it half way. A transfer added by hand starts them again.
+  if (st.open !== open || st.made !== made) { set(fresh); setMoved(-1); setNote(""); } else if (open && !st.r && a.state === "ready") set({ ...st, r: a.r });
+  const { r, k, went } = st, go = (k: number) => set({ ...st, k }), l = r?.lineup, name = (i: number) => player(i).name, at = (i: number) => xp(i, r?.gw);
+  useWork("over", open && r?.advice.top ? { m, now: asOf(s), move: r.advice.top.move } : null); // ready by the time someone asks how sure it is
+  const pos = (i: number) => player(i).pos, next = (id: number) => <Fx team={player(id).team} gw={r!.gw} />, pairs = r ? swaps(r, at) : [], steps: Step[] = [];
+  const was = r?.was ?? l, xi = l && was ? settle(was.xi, l.xi, pos) : [], cap = !!r?.was && r.was.captain !== l!.captain, news = [...pairs, ...(r?.first ?? [])].map((x) => x.in);
+  // The line-up step shows the team as it was for a moment, so the eye can follow who goes where.
+  const swapping = pairs.length > 0 && k === (r?.done && !cap ? 0 : r?.done ? 1 : 2);
+  useEffect(() => { if (!open || !swapping || moved === k) return; const t = setTimeout(() => setMoved(k), 620); return () => clearTimeout(t); }, [open, swapping, k, moved]);
+  if (!open) return null;
+
+  const close = <Round icon="x" label="Close" onClick={() => shut("over")} />, bar = (go: BarProps["go"], back?: () => void): BarProps => ({ tab: "today", go, back });
+  if (!r || !l || !was) {
+    const stop = a.state === "blocked", held = m.picked?.lineup;
+    return { more: null, scene: { id: `steps ${a.state}`, title: stop ? "No advice right now" : a.state === "none" ? "Load your team first" : "Working it out", sub: stop ? a.why[0] : a.state === "none" ? "Then the best move appears here" : "Comparing every transfer you can make", tools: close, wait: a.state === "busy", men: held ? men(held.xi, held.bench, () => ({})) : [], bar: bar(stop ? { text: busy ? "Refreshing" : "Refresh", onClick: refresh, off: busy } : { text: a.state === "none" ? "Close" : "One moment", off: a.state !== "none", onClick: () => shut("over") }) } };
   }
-  const caps = [l.captain, ...[...l.xi].filter((i) => i !== l.captain).sort((a, b) => xp(b, r.gw) - xp(a, r.gw)).slice(0, 2)], best = Math.max(0.1, ...caps.map((i) => xp(i, r.gw))), gap = xp(caps[0], r.gw) - xp(caps[1], r.gw), same = r.was?.captain === l.captain;
-  if (!(r.done && same)) out.push({ name: "captain", art: <Shirt id={l.captain} />, disc: "C", title: `Captain ${name(l.captain)}`, long: name(l.captain).length > 14,
-    body: <><p className="two">{gap < MIN_GAIN ? `It is close. ${name(l.captain)} is just ahead of ${name(caps[1])}.` : "The most points expected in your team."}{r.was && (same ? " Already your captain." : ` Change it from ${name(r.was.captain)}.`)}</p><ul>{caps.map((i, j) => <li key={i}><button type="button" className="li tall" onClick={() => nav({ player: i })}><b className="cut" style={{ flex: 1 }}>{name(i)}</b><span className={j ? "meter" : "meter on"} aria-hidden="true"><i style={{ transform: `scaleX(${xp(i, r.gw) / best})` }} /></span><b className="num">{pt(xp(i, r.gw))}</b></button></li>)}</ul><p className="two small">Points expected in Gameweek {r.gw}, before they are doubled. {name(l.vice)} is vice-captain.</p></> });
-  const pairs = swaps(r, (i) => xp(i, r.gw)), why = (i: number, j: number) => { const q = player(j), st = s.forecast.players[j]?.gws[r.gw]?.pStart ?? 1; return `for ${q.name}, ${flagged(q) ? "who is flagged" : st < 0.7 ? `${pct(st)} to start` : `${signed(xp(i, r.gw) - xp(j, r.gw))} points`}`; };
-  if (pairs.length) out.push({ name: "lineup", art: pairs.slice(0, 4).map((x) => <Shirt key={x.in} id={x.in} />), many: true, disc: <>{pairs.length}<small>{pairs.length === 1 ? "change" : "changes"}</small></>, title: pairs.length === 1 ? `Start ${name(pairs[0].in)}` : `Start these ${word(pairs.length)}`, long: pairs.length === 1 && name(pairs[0].in).length > 14,
-    body: <><ul>{pairs.map((x) => <li key={x.in}><button type="button" className="li tall" onClick={() => nav({ player: x.in })}><Shirt id={x.in} /><span className="grow"><b>{name(x.in)}</b><span className="two">{why(x.in, x.out)}</span></span><span className="end"><Fx team={player(x.in).team} gw={r.gw} /></span></button></li>)}</ul>{r.close.length > 0 && <p className="two small">{list(r.close.map((x) => `${name(x.out)} or ${name(x.in)}`))} is too close to call, so your pick stays.</p>}</> });
-  return out;
-}
-/** The finished team. FPL does not let other apps change a team, so the person copies it and says when it is done. */
-function Finish({ r, bar, shut }: { r: Answer; bar: ReactNode; shut: () => void }) {
-  const { s, m, player, xp, time, setM, setLog } = useApp(), [went, setWent] = useState(false), [note, setNote] = useState(""), at = (i: number) => xp(i, r.gw), pairs = swaps(r, at), fresh = [...pairs, ...r.first].map((x) => x.in), cap = !!r.was && r.was.captain !== r.lineup.captain, n = r.first.length + pairs.length + Number(cap), name = (i: number) => player(i).name;
-  const mine = m.set?.gw === r.gw && [...m.set.lineup.xi].sort().join() === [...r.lineup.xi].sort().join() && m.set.lineup.captain === r.lineup.captain, ready = mine || settled(r);
+  const { top, decision: d } = r.advice, sum = (i: number) => r.gws.reduce((t, g) => t + xp(i, g), 0), pts = (i: number) => <span className="q">{plural(Math.round(sum(i)), "point")}</span>, sold = r.first.map((x) => x.out), gone = (id: number): Partial<Man> | null => (sold.includes(id) ? { x: 17, w: 32 } : null);
+  const why = (big: string, small: string) => <button type="button" className="gain press" onClick={() => nav({ sheet: "why" })}><strong className="num">{big}</strong><span>{small}</span><span className="sr">How sure is this?</span></button>;
+  if (r.act && top) {
+    const { out, in: inn } = top.move, on = was.xi.includes(inn);
+    steps.push({ name: "transfer", title: `Buy ${name(inn)}`, sub: `Sell ${name(out)}${d.wait_for ? ` when ${d.wait_for}` : ` before ${time(s.deadline, "day")}`}`,
+      men: men(was.xi, was.bench, (id, up) => (id === out ? { x: 17, w: 32, mood: "gone", mark: "out", under: pts(out) } : id === inn ? { mood: up ? "hot" : "off", mark: "in", under: next(id) } : { mood: !up ? "off" : on ? "dim" : undefined, under: next(id) }), sold),
+      board: <div className="swap"><span />{why(signed(top.net, 0), `points ${r.gws.length > 1 ? `over ${word(r.gws.length)} gameweeks` : "next gameweek"}${top.hit ? `, after the ${top.hit}-point cost` : ""}`)}<Copy id={inn} under={pts(inn)} /></div> });
+  } else if (!r.done) {
+    const n = Math.min(s.rules.maxFree, m.free + 1);
+    steps.push({ name: "transfer", title: m.free ? "Save your transfer" : "Make no transfer", sub: `You will have ${n} free ${n === 1 ? "transfer" : "transfers"} next week`, men: men(was.xi, was.bench, (id, up) => ({ mood: !up && top ? "off" : undefined, under: next(id) })),
+      board: top ? <div className="swap"><Copy id={top.move.out} under={pts(top.move.out)} />{why(signed(top.net), m.free ? "points is too little to act on" : `points, after the ${top.hit}-point cost`)}<Copy id={top.move.in} under={pts(top.move.in)} /></div> : undefined });
+  }
+  if (!r.done || cap) {
+    const C = l.captain, tops = [C, ...[...l.xi].filter((i) => i !== C).sort((x, y) => at(y) - at(x)).slice(0, 2)], close = at(tops[0]) - at(tops[1]) < MIN_GAIN, squad = was.xi.includes(C) ? was : { xi, bench: l.bench };
+    steps.push({ name: "captain", title: `Captain ${name(C)}`, sub: r.was && !cap ? "Already your captain" : close ? `Just ahead of ${name(tops[1])}` : r.was ? `Instead of ${name(r.was.captain)}` : "The most points expected in your team", men: men(squad.xi, squad.bench, (id, up) => gone(id) ?? { mood: !up ? "off" : id === C ? "hot" : "dim", arm: id === C ? "C" : undefined, under: next(id) }, sold),
+      board: <div className="tops">{tops.map((i) => <Copy key={i} id={i} arm={i === C ? "C" : undefined} under={<span className="q">{at(i).toFixed(1)} points</span>} />)}</div> });
+  }
+  if (pairs.length) {
+    const up = pairs.map((x) => x.in), down = pairs.map((x) => x.out), done = moved === steps.length, [on, off] = done ? [xi, l.bench] : [was.xi, was.bench];
+    steps.push({ name: "line-up", title: pairs.length === 1 ? `Start ${name(up[0])}` : `Start these ${word(pairs.length)}`, sub: `For ${list(down.map(name))}`, men: men(on, off, (id, first) => gone(id) ?? { mood: !first ? undefined : up.includes(id) ? "hot" : down.includes(id) ? undefined : "dim", mark: !done ? undefined : up.includes(id) ? "in" : down.includes(id) ? "out" : undefined, arm: id === l.captain ? "C" : undefined, under: next(id) }, sold) });
+  }
+  const last = steps.length, step = steps[k], swipe = (by: 1 | -1) => { if (k + by >= 0 && k + by <= last) go(k + by); };
+  if (step) return { more: null, scene: { id: `step ${k}`, title: step.title, sub: step.sub, tools: close, step: [k, last + 1], men: step.men, board: step.board, swipe, bar: bar({ text: steps[k + 1] ? `Next: ${steps[k + 1].name}` : "See your team", onClick: () => go(k + 1) }, k ? () => go(k - 1) : undefined) } };
+
+  // The finished team. FPL does not let other apps change a team, so the person copies it and says when it is done.
+  const mine = m.set?.gw === r.gw && [...m.set.lineup.xi].sort().join() === [...l.xi].sort().join() && m.set.lineup.captain === l.captain, ready = mine || settled(r), total = Math.round(worth(l, at));
   const commit = () => {
     const id = crypto.randomUUID(), savedAt = new Date().toISOString(), old = untouched(r) ?? r.advice.hold!.lineups[r.gw], t = r.first[0], hit = t ? r.advice.top!.hit : 0;
-    setLog((l) => [...l.filter((e) => e.id !== m.set?.log), { id, savedAt, gw: r.gw, verdict: "team", headline: [t ? `${name(t.out)} to ${name(t.in)}` : "", pairs.length ? plural(pairs.length, "lineup change") : "", cap ? `captain ${name(r.lineup.captain)}` : ""].filter(Boolean).join(", ") || "No change", out: t ? name(t.out) : null, in: t ? name(t.in) : null, hit, forecastNet: worth(r.lineup, at) - worth(old, at) - hit, source: s.forecast.version, hold: old, plan: r.lineup }]);
+    setLog((x) => [...x.filter((e) => e.id !== m.set?.log), { id, savedAt, gw: r.gw, verdict: "team", headline: [t ? `${name(t.out)} to ${name(t.in)}` : "", pairs.length ? plural(pairs.length, "lineup change") : "", cap ? `captain ${name(l.captain)}` : ""].filter(Boolean).join(", ") || "No change", out: t ? name(t.out) : null, in: t ? name(t.in) : null, hit, forecastNet: worth(l, at) - worth(old, at) - hit, source: s.forecast.version, hold: old, plan: l }]);
     setM((x) => carryOut(x, r, s, savedAt, id));
   };
-  const back = () => { setLog((l) => l.filter((e) => e.id !== m.set?.log)); setM(undo); setWent(false); shut(); };
-  const text = [`My Gameweek ${r.gw} team`, r.first.length ? `Transfer: ${r.first.map((x) => `${name(x.out)} to ${name(x.in)}`).join(", ")}` : "No transfer", `Captain: ${name(r.lineup.captain)}`, `Starting: ${r.lineup.xi.map(name).join(", ")}`, "From FPL Z"].join("\n");
+  const text = [`My Gameweek ${r.gw} team`, r.first.length ? `Transfer: ${r.first.map((x) => `${name(x.out)} to ${name(x.in)}`).join(", ")}` : "No transfer", `Captain: ${name(l.captain)}`, `Starting: ${xi.map(name).join(", ")}`, "From FPL Z"].join("\n");
   const share = async () => { try { if (navigator.share) return void (await navigator.share({ text })); } catch (e) { if ((e as Error).name === "AbortError") return; } try { await navigator.clipboard.writeText(text); setNote("Copied"); } catch { setNote("Sharing is blocked in this browser"); } };
-  return <><div className="show dark">{bar}<div className="title"><Title>{ready ? "Your team is ready" : "Your new team"}</Title><p className="two">Gameweek {r.gw}, by {time(s.deadline, "day")}</p></div><span className="disc num" key={String(ready)}>{ready ? <Icon name="ok" /> : <>{n}<small>{n === 1 ? "change" : "changes"}</small></>}</span></div>
-    <div className="say list"><p className="two small" style={{ paddingBottom: 6 }}>{fresh.length ? (mine ? "Changed players are in blue" : "Changes are in blue") : mine ? "FPL should show this team" : "No changes needed"}</p><div><Squad l={r.lineup} fresh={fresh} end={(id) => <Fx team={player(id).team} gw={r.gw} />} /></div><div style={{ marginTop: 14 }}><Door title="Share this team" sub={note || undefined} onClick={() => void share()} />{s.deadline && <Door title="Remind me two hours before the deadline" onClick={() => remind(s)} last />}</div></div>
-    <div className="foot">{ready ? <><Act mid onClick={shut}>Done</Act>{mine && <button type="button" className="quiet" onClick={back}>I did not make these changes</button>}</> : went ? <><Act mid onClick={commit}>I made these changes</Act><a className="quiet" href={FPL} target="_blank" rel="noopener noreferrer" style={{ lineHeight: "44px" }}>Open FPL again</a></> : <><Act mid to={FPL} sub="Copy this team there, then come back" onClick={() => setTimeout(() => setWent(true), 400)}>Open FPL</Act><button type="button" className="quiet" onClick={commit}>I already made these changes</button></>}</div></>;
+  const day = time(s.deadline, "day"), off = () => shut("sheet");
+  return { scene: { id: `finish ${ready}`, title: ready ? "Your team is set" : `${total} points expected`, sub: ready ? `${total} points expected in Gameweek ${r.gw}` : `Copy this team into FPL by ${day}`, tools: close, step: last ? [last, last + 1] : undefined, swipe, men: men(xi, l.bench, (id) => gone(id) ?? { arm: id === l.captain ? "C" : id === l.vice ? "V" : undefined, mark: !ready && news.includes(id) ? "in" : undefined, under: next(id) }, sold),
+      bar: { ...bar(ready ? { text: "Done", icon: "ok", onClick: () => shut("over") } : went ? { text: "I made these changes", onClick: commit } : { text: "Open FPL", to: FPL, onClick: () => setTimeout(() => set((x) => ({ ...x, went: true })), 400) }, last ? () => go(k - 1) : undefined), more: () => nav({ sheet: "more" }) } },
+    more: <Sheet cap={<Title>Gameweek {r.gw} team</Title>}><nav aria-label="This team"><Door title="Share this team" sub={note || undefined} onClick={() => void share()} />{s.deadline && <Door title="Remind me before the deadline" sub="Two hours before, in your calendar" onClick={() => remind(s)} />}{mine ? <Door last title="I did not make these changes" onClick={() => { setLog((x) => x.filter((e) => e.id !== m.set?.log)); setM(undo); nav({ sheet: null, over: null }, true); }} /> : !ready && <Door last title="I already made these changes" onClick={() => { commit(); off(); }} />}</nav></Sheet> };
 }

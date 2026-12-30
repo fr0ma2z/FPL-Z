@@ -22,7 +22,7 @@ function check(s: Snapshot, { m: x, id }: { m: Manager; id: number }): Checked {
   const { hold, options } = singles(s, m, "fplz", gws, { includeDoubtful: !owned, only: (out, into) => (owned ? out : into) === id }), o = options[0] ?? null;
   if (!o) {
     const same = m.squad.filter((q) => by.get(q.id)?.pos === p.pos), most = Math.max(...same.map((q) => q.sell)) + m.bank, sale = m.recent?.find((t) => t.out === id);
-    return { owned, option: null, better: 0, why: owned ? (m.locks.includes(id) ? "You asked to keep him." : last.bought.has(id) ? "You bought him in the last two gameweeks." : "Nobody better fits your money.") : last.sold.has(id) && sale ? `You sold him for Gameweek ${sale.gw}.` : p.cost > most ? `He costs £${((p.cost - most) / 10).toFixed(1)}m more than you can spend.` : !p.eligible ? "FPL does not allow buying him now." : `You already have ${s.rules.clubLimit} players from his club.` };
+    return { owned, option: null, better: 0, why: owned ? (m.locks.includes(id) ? "You asked to keep him." : last.bought.has(id) ? "You bought him in the last two gameweeks." : "Nobody better fits your money.") : last.sold.has(id) && sale ? `You sold him for Gameweek ${sale.gw}.` : p.cost > most ? `£${((p.cost - most) / 10).toFixed(1)}m more than you can spend.` : !p.eligible ? "FPL does not allow buying him now." : `You already have ${s.rules.clubLimit} players from his club.` };
   }
   const plan = planPoints(m.squad.map((q) => (q.id === o.move.out ? o.move.in : q.id)), gws, pointsFrom(s, "fplz"), by, s.rules)!;
   return { owned, option: o, better: comparePlans(s.forecast, s.players, hold.lineups, plan.lineups, o.hit, s.rules, 2000).pBetter, why: "" };

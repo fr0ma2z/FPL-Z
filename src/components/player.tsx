@@ -1,7 +1,8 @@
 "use client";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { CLEAR_EDGE, MIN_GAIN } from "@/lib/advice";
 import { leagueTable } from "@/lib/clubstats";
+import { ems } from "@/lib/fit";
 import { GROUPS, show, STATS, xpOver } from "@/lib/stats";
 import type { HistRow, PastSeason, Player, ProjParts } from "@/lib/types";
 import { lastGws, span, totals } from "@/lib/window";
@@ -21,17 +22,17 @@ export function PlayerSheet({ id }: { id: number }) {
   useEffect(() => { if (!known) return; let on = true; fetch(`/api/player/${id}?mode=${mode}`).then((r) => { if (!r.ok) throw new Error(); return r.json(); }).then((x) => { if (on) setD(x); }, () => { if (on) setErr(true); }); return () => { on = false; }; }, [id, mode, known]);
   if (!known) return <Sheet cap={<Title>Player not found</Title>}><p>FPL no longer lists this player.</p></Sheet>;
   const wait = err ? <p className="note">His matches did not load. Close this and try again.</p> : <Bones n={5} label="Loading matches" />;
-  return <Sheet tall cap={<><div className="who"><Shirt id={id} /><div><Title>{p.name}</Title><p className="two">{club(p.team).name}, {POSITION[p.pos].toLowerCase()}{m.squad.some((o) => o.id === id) ? ", yours" : ""}</p></div></div><Trio items={[["Price", money(p.cost)], ["Points", int(p.points)], ["Owned by", p.owned == null ? "–" : `${p.owned}%`]]} /></>} act={<Verdict id={id} />}>
+  return <Sheet tall turf cap={<><div className="who" style={{ "--len": ems(p.name, -0.04) } as CSSProperties}><Shirt id={id} /><div><Title>{p.name}</Title><p className="two">{club(p.team).name}, {POSITION[p.pos].toLowerCase()}{m.squad.some((o) => o.id === id) ? ", yours" : ""}</p></div></div><Trio items={[["Price", money(p.cost)], ["Points", int(p.points)], ["Owned by", p.owned == null ? "–" : `${p.owned}%`]]} /></>} act={<Verdict id={id} />}>
     <Seg label="Player file" value={tab} options={[["main", "Profile"], ["matches", "Matches"], ["past", "Seasons"], ["all", "All stats"]]} onChange={setTab} />
     {tab === "main" ? <Profile id={id} d={d} wait={wait} /> : tab === "matches" ? (d ? <Matches id={id} rows={d.rows} /> : wait) : tab === "past" ? (d ? <Seasons id={id} past={d.past} /> : wait) : <All id={id} />}</Sheet>;
 }
 /** The answer to the question people open a player for: is he worth a transfer in this team? */
 function Verdict({ id }: { id: number }) {
   const { s, m, player, setTrial } = useApp(), c = useWork("check", m.squad.length === 15 ? { m, id } : null), n = s.forecast.gws.length, name = (i: number) => player(i).name;
-  if (m.squad.length !== 15 || c?.error != null) return <Act mid onClick={() => shut("player")}>Done</Act>;
+  if (m.squad.length !== 15 || c?.error != null) return <Act onClick={() => shut("player")}>Done</Act>;
   if (!c) return <Act disabled sub="Trying him in your team">One moment</Act>;
   const { option: o, owned, better, why } = c.data!, good = !!o && o.net >= MIN_GAIN && better >= CLEAR_EDGE, go = () => { if (o) { setTrial(o.move); nav({ sheet: "swap" }); } };
-  if (!o) return owned ? <Act mid sub={why} onClick={() => shut("player")}>Keep him</Act> : <Act sub={why} onClick={() => nav({ sheet: "compare" })}>Compare with your players</Act>;
+  if (!o) return owned ? <Act sub={why} onClick={() => shut("player")}>Keep him</Act> : <Act sub={why} onClick={() => nav({ sheet: "compare" })}>Compare with your players</Act>;
   const line = `${signed(o.net)} points, next ${plural(n, "gameweek")}`;
   return owned ? <Act onClick={go} sub={good ? line : `Best swap: ${name(o.move.in)}, ${signed(o.net)} points`}>{good ? `${name(o.move.in)} looks better` : "Keep him"}</Act> : <Act onClick={go} sub={good ? line : `Best swap: ${name(o.move.out)}, ${signed(o.net)} points`}>{good ? `Buy him for ${name(o.move.out)}` : "Not worth a transfer"}</Act>;
 }
