@@ -137,3 +137,12 @@ Open: the app is not hosted, so it cannot be sold yet. In the past-season test, 
 - In the transfer test on this season the model made 54.5 points a week, the most-bought player 53.4 and never transferring 48.1. The earlier fit scored 54.9 in the same test. The gaps between the first two and between the fits are too small to call.
 - fpl-z.vercel.app runs the current main branch, and FPL answers its servers: live players, fixtures and a pasted team all load there.
 - The suggested team now has the suggested transfer already made. Before this, the app could tell a manager to sell a player and still place him on the bench of the team to copy. `answer()` is the only place that decides this, and two new tests cover it.
+
+## 30 December 2026, everything known about each player
+
+The owner asked for all player data: attack, defence, defcon, heat maps and every useful combination. Code and source traps are in `scripts/players/`.
+
+- 408 players have a full profile for this season, including 4,539 shots with a location and a named player. Goals, minutes and defensive contributions match FPL's own totals for all of them.
+- **Heat maps.** No free, permitted source of touch locations for 2026/27 was found. Only shot locations are real. The paid options are TheStatsAPI (from $50 a month, coverage and data origin not verified) and Opta (price on request).
+- **Defcon chance.** A player's own record lowers log loss by 11.6% against the position average and is well calibrated: the top fifth was forecast at 47% and reached it 49% of the time. Opponent, possession and long balls add nothing clear. Home or away is not proven.
+- **Attack.** Adding box touches, chances created and shots to xG and xA lowers error on the next match's xG+xA by 1.8% (95% range 0.4 to 3.2) this season, but only 0.3% and not significant when learned on this season and tested on 2025/26. Matching a player's side or shot type to the opponent's weak spot does not help in either direction.

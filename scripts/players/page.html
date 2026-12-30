@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="mk"><head><meta charset="utf-8"><title>FPL Z, сè за играчите</title>
+<meta name="claude:search" content="Player data explorer for Fantasy Premier League 2026/27, in Macedonian. Search a player to see a shot map, attack, defence, defcon and running figures ranked within the position, and a match log. Also has top lists and a review of data sources. White, gray and dark blue, phone first.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#FEFFFA;--ink:#404147;--blue:#054861;--soft:#6a6b72;--line:#dcddd8;--track:#e9eae5}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);color-scheme:light;font:500 16px/1.5 Montserrat,system-ui,sans-serif;overflow-x:clip}
+main,.in{max-width:1040px;margin:auto;padding:0 18px}
+nav{display:flex;gap:4px;padding:14px 0 10px}
+button,input,select{font:inherit;color:inherit}
+nav button{flex:1;min-height:44px;border:0;background:none;border-radius:12px;font-weight:600;color:var(--soft)}
+nav button[aria-pressed=true]{color:var(--ink);background:var(--track)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.find{position:relative;margin-bottom:14px}
+input,select{width:100%;min-height:48px;border:1.5px solid var(--ink);border-radius:14px;background:var(--bg);padding:0 14px;font-size:16px}
+#hits{position:absolute;z-index:5;inset:52px 0 auto;background:var(--bg);border-radius:14px;box-shadow:0 10px 30px #40414740;overflow:hidden}
+#hits button{display:flex;justify-content:space-between;gap:10px;width:100%;min-height:46px;align-items:center;border:0;background:none;padding:6px 14px;text-align:start}
+#hits button:hover,#hits button.on{background:var(--track)}
+.hero{background:var(--ink);color:var(--bg);padding:26px 0 24px}
+h1{font-size:clamp(30px,8vw,46px);line-height:1.05;margin:0;font-weight:700}
+.hero p{margin:6px 0 20px;opacity:.85}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:14px}
+.big b{display:block;font-size:26px;line-height:1.15;font-variant-numeric:tabular-nums}.big span{font-size:13px;opacity:.85}
+section{padding:30px 0 6px}h2{font-size:23px;line-height:1.2;margin:0 0 6px}h3{font-size:16px;margin:22px 0 6px}
+.note{color:var(--soft);font-size:14px;margin:4px 0 12px;max-width:68ch}
+.two{display:grid;gap:26px}@media(min-width:800px){.two{grid-template-columns:1fr 1fr;align-items:start}}
+svg{display:block;width:100%;height:auto}
+.key{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;margin:8px 0}.key i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-inline-end:6px;border:2px solid var(--ink);vertical-align:-1px}.key .g{background:var(--blue);border-color:var(--blue)}
+#tip{min-height:44px;font-size:14px;margin:4px 0}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:2px 10px;margin:11px 0;font-size:15px}.row b{text-align:end;font-variant-numeric:tabular-nums}
+.bar{grid-column:1/-1;height:8px;border-radius:4px;background:var(--track)}.bar i{display:block;height:100%;border-radius:4px;background:var(--ink)}.bar i.hi{background:var(--blue)}
+.act{background:var(--blue);color:#FEFFFA;border-radius:18px;padding:20px;margin-bottom:12px}.act b{font-size:44px;line-height:1;display:block;margin-bottom:6px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}th,td{padding:9px 8px;text-align:end;border-bottom:1px solid var(--line);white-space:nowrap}th:first-child,td:first-child{text-align:start}th{font-weight:600;color:var(--soft)}
+.wrap :is(th,td){white-space:normal;vertical-align:top}.wrap td:nth-child(2){white-space:nowrap}.wrap :is(th,td):last-child{text-align:start}.pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:10px 0}
+.li{display:grid;grid-template-columns:minmax(0,1fr) auto;width:100%;border:0;border-bottom:1px solid var(--line);background:none;text-align:start;padding:11px 0;gap:10px;min-height:48px;align-items:center}.li small{color:var(--soft);font-size:13px;display:block}
+.src>div{border-bottom:1px solid var(--line);padding:14px 0}.src b{display:block}
+a{color:var(--blue)}footer{padding:30px 0 50px;font-size:14px;color:var(--soft)}[hidden]{display:none!important}
+</style></head><body>
+<div class="in"><nav aria-label="Делови"><button data-v="p" aria-pressed="true">Играч</button><button data-v="t" aria-pressed="false">Најдобри</button><button data-v="s" aria-pressed="false">Извори</button></nav></div>
+<div id="p">
+<div class="in find"><label for="q" class="note">Провери играч</label><input id="q" autocomplete="off" placeholder="Име или клуб" role="combobox" aria-expanded="false" aria-controls="hits"><div id="hits" hidden></div></div>
+<div id="who"><main><p>Се вчитува…</p></main></div></div>
+<main id="t" hidden><section><h2>Најдобри по секоја бројка</h2><p class="note">Сезона 2026/27, играчи со најмалку 450 минути.</p><div class="pick"><select id="m" aria-label="Бројка"></select><select id="o" aria-label="Позиција"><option value="">Сите позиции</option><option value="D">Одбрана</option><option value="M">Среден ред</option><option value="F">Напад</option><option value="G">Голмани</option></select></div><p class="note" id="mh"></p><div id="top"></div></section></main>
+<main id="s" hidden>
+<section><h2>Што навистина помага во прогнозата</h2><p class="note">Научено на сезоната 2025/26, проверено на ГВ5 до ГВ18 од 2026/27, само мечеви со 60+ минути. Помала грешка е подобро.</p>
+<div><table class="wrap"><thead><tr><th>Комбинација</th><th>Грешка</th><th>Заклучок</th></tr></thead><tbody id="cmb"></tbody></table></div>
+<p class="note">Процентот е промена спрема проверка без таа бројка. Истото го проверивме и обратно, научено на оваа сезона и проверено на минатата. „Не е докажано“ значи дека разликата може да е случајност.</p></section>
+<section><h2>Извори на податоци</h2><div class="src" id="src"></div></section></main>
+<footer class="in">Податоци до 30.12.2026 наутро: ГВ1 до ГВ17 и три меча од ГВ18. Извор: <a href="https://github.com/olbauday/FPL-Core-Insights">FPL-Core-Insights</a>. Приватна страница за проверка, не е дел од апликацијата.</footer>
+<script>{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),PN={G:'голман',D:'одбрана',M:'среден ред',F:'напад'},PP={G:'голманите',D:'одбранбените играчи',M:'играчите од средниот ред',F:'напаѓачите'};
+const f=(v,d=1)=>v.toFixed(d).replace('.',','),num=v=>String(v).replace('.',',');
+const R={xgi:['Очекувани голови и асистенции',2],sh:['Шутови',1],box:['Допири во шеснаесетникот',1],cc:['Создадени шанси',1],f3:['Додавања во последната третина',1],cr:['Точни центаршути',1],tch:['Сите допири',0],
+dc:['Дефкон акции',1],cbi:['Исчистени, блокирани и пресечени топки',1],tk:['Одземени топки (tackles)',1],rec:['Освоени топки',1],dr:['Пати издриблан (помалку е подобро)',1],xgc:['Очекувани примени голови (помалку е подобро)',2],km:['Истрчани километри',1],spr:['Спринтови',1]};
+const G=[['Напад',['xgi','sh','box','cc','f3','cr','tch']],['Одбрана',['dc','cbi','tk','rec','dr','xgc']],['Движење',['km','spr']]];
+let D=[],cur;
+const bars=(e,ks)=>ks.map(k=>`<div class="row"><span>${R[k][0]}</span><b>${f(e.r[k],R[k][1])}</b>${e.k?`<div class="bar" role="img" aria-label="подобар од ${e.k[k]}% од ${PP[e.p]}"><i class="${e.k[k]>=90?'hi':''}" style="width:${Math.max(2,e.k[k])}%"></i></div>`:''}</div>`).join('');
+const share=(a)=>{const t=a.reduce((x,y)=>x+y[1],0);return a.map(([n,v])=>`<div class="row"><span>${n}</span><b>${Math.round(100*v/t)}%</b><div class="bar"><i style="width:${100*v/t}%"></i></div></div>`).join('')};
+// pitch 68 x 105 m, goal on top. Source: x = % of length from the goal, y = % of width from the attack's left
+const line='fill="none" stroke="#a9aaa6" stroke-width=".35"';
+const half=e=>`<svg viewBox="-1 -3 70 49" role="img" aria-label="Мапа на шутови"><g ${line}><rect x="0" y="0" width="68" height="45"/><rect x="13.84" y="0" width="40.32" height="16.5"/><rect x="24.84" y="0" width="18.32" height="5.5"/><path d="M26.7 16.5a9.15 9.15 0 0 0 14.6 0"/><rect x="30.34" y="-2.2" width="7.32" height="2.2"/></g>${[...e.s].map((s,i)=>[s,i]).sort((a,b)=>(a[0][5]==1)-(b[0][5]==1)).map(([s,i])=>{const g=s[5]==1;return `<circle data-s="${i}" tabindex="0" cx="${s[3]*.68}" cy="${Math.min(45,s[2]*1.05)}" r="${.75+Math.sqrt(s[4])*1.9}" fill="${g?'#054861':'#FEFFFA'}" fill-opacity="${g?1:.6}" stroke="${g?'#FEFFFA':'#404147'}" stroke-width=".35"/>`}).join('')}</svg>`;
+const full=a=>`<svg viewBox="-1 -1 70 107" style="max-width:190px" role="img" aria-label="Просечна позиција лани"><g ${line}><rect width="68" height="105"/><path d="M0 52.5h68"/><circle cx="34" cy="52.5" r="9.15"/><rect x="13.84" width="40.32" height="16.5"/><rect x="13.84" y="88.5" width="40.32" height="16.5"/></g><circle cx="${a[1]*.68}" cy="${105-a[0]*1.05}" r="4" fill="#054861"/></svg>`;
+const TY=['од игра','од прекин','од контранапад','пенал'],OUT=['промашен или блокиран','гол','одбранет','погоди статива'],BD=['','со глава','со лева','со десна'];
+function show(e){cur=e;const q=e.s.filter(s=>s[6]!=3),cov=e.tot?e.s.length/e.tot:1,ok=q.length>=8&&cov>=.6,n=x=>q.filter(x).length;
+$('who').innerHTML=`<div class="hero"><div class="in"><h1>${esc(e.n)}</h1><p>${esc(e.f)}, ${e.t}, ${PN[e.p]}</p><div class="big">${[['£'+f(e.c)+'m','цена'],[e.pts,'поени'],[e.mn,'минути'],[e.g+' + '+e.a,'голови + асистенции'],e.p=='G'?[e.sv,'одбрани']:[f(e.xg+e.xa),'очекувани Г+А'],[num(e.o)+'%','го имаат']].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('')}</div></div></div><main>
+<div class="two">${e.s.length?`<section><h2>Од каде шутира</h2><p class="note">${e.s.length} од ${e.tot} шута имаат потврдена локација.${cov<.6?' Мапата е нецелосна.':''} Поголем круг е поголема шанса. Допри круг за детали.</p>${half(e)}<div class="key"><span><i class="g"></i>гол</span><span><i></i>без гол</span></div><p id="tip" aria-live="polite"></p></section>`:''}
+<section>${e.p=='G'?`<h2>На гол</h2>${[['Спречени голови',f(e.gk[0])],['Опасност на шутовите кон него (xGOT)',f(e.gk[1])],['Фатени високи топки',e.gk[2]],['Натпревари без примен гол',e.cs]].map(x=>`<div class="row"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')}`:`<h2>Дефкон</h2><div class="act">${e.ch==null?'':`<b>${e.ch}%</b>шанса за 2 дефкон поени во ГВ${e.fx[0]} против ${e.fx[1]} (${e.fx[2]?'дома':'гости'}), ако игра 60+ минути`}</div><p class="note">Прагот го стигнал во ${e.ht[0]} од ${e.ht[1]} мечеви со 60+ минути. Треба ${e.p=='D'?'10 акции':'12 акции, со освоени топки'}. Шансата е наша проценка.</p>`}
+${ok?`<h3>Како напаѓа</h3>${share([['Шутови од лево',n(s=>s[3]<42)],['Од средина',n(s=>s[3]>=42&&s[3]<=58)],['Од десно',n(s=>s[3]>58)]])}<h3>Од каков напад</h3>${share([['Од игра',n(s=>s[6]==0)],['Од прекини',n(s=>s[6]==1)],['Од контранапад',n(s=>s[6]==2)]])}<p class="note">Со глава: ${n(s=>s[7]==1)} од ${q.length}. Во шеснаесетникот: ${n(s=>s[2]<=15.8&&s[3]>=20&&s[3]<=80)} од ${q.length}. Без пенали.</p>`:''}
+${e.so.some(x=>x)?`<p class="note">Прекини (редослед): ${[['пенали',e.so[0]],['корнери',e.so[1]],['слободни удари',e.so[2]]].filter(x=>x[1]).map(x=>x[0]+' '+x[1]).join(', ')}.</p>`:''}</section></div>
+<div class="two">${G.map(([t,k])=>`<section><h2>${t}</h2><p class="note">На 90 минути. ${e.k?`Лентата покажува од колку ${PP[e.p]} е подобар (${e.of} со 450+ минути).`:'Премалку минути за споредба.'}</p>${bars(e,k)}${t=='Движење'?`<p class="note">Најголема брзина ${f(e.ts)} km/h. Добиени дуели ${e.gd}% од ${e.dn}.</p>`:''}</section>`).join('')}
+${e.av?`<section><h2>Просечна позиција лани</h2><p class="note">Сезона 2025/26, просек од ${e.av[2]} меча, напаѓа нагоре. За оваа сезона нема бесплатен извор. Ова е една точка, не мапа на движење.</p>${full(e.av)}</section>`:''}</div>
+<section><h2>Меч по меч</h2><div class="scroll"><table><thead><tr><th>ГВ</th><th>Против</th><th>Мин</th><th>Поени</th><th>xG+xA</th><th>Шут</th><th>Допири 16м</th><th>Дефкон</th></tr></thead><tbody>${[...e.l].reverse().map(l=>`<tr><td>${l[0]}</td><td>${l[1]} ${l[2]?'(Д)':'(Г)'}</td><td>${l[3]}</td>${[4,5,6,7,8].map(i=>`<td>${l[i]==null?'–':i==5?f(l[i],2):l[i]}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section></main>`;}
+const tip=t=>{const c=t.closest?.('[data-s]');if(!c)return;const s=cur.s[+c.dataset.s];$('tip').textContent=`ГВ${s[0]} против ${s[1]}: ${OUT[s[5]]}, ${TY[s[6]]}${s[7]?', '+BD[s[7]]:''}. Шанса за гол ${Math.round(s[4]*100)}%.`};
+for(const v of['click','pointerover','focusin'])$('who').addEventListener(v,x=>tip(x.target));
+const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/ø/g,'o');
+function find(){const q=norm($('q').value.trim()),h=q?D.filter(e=>norm(e.n+' '+e.f+' '+e.t).includes(q)).slice(0,7):[];$('hits').hidden=!q;$('q').setAttribute('aria-expanded',!!q);$('hits').innerHTML=h.map(e=>`<button data-i="${e.i}"><span>${esc(e.n)}</span><span>${e.t}, ${PN[e.p]}</span></button>`).join('')||(q?'<p style="padding:0 14px">Нема таков играч со 90+ минути.</p>':'')}
+const open=i=>{show(D.find(e=>e.i==i));$('q').value='';find();view('p');scrollTo(0,0)};
+$('q').oninput=find;$('q').onkeydown=e=>{if(e.key=='Enter')$('hits').querySelector('button')?.click();if(e.key=='Escape'){$('q').value='';find()}};
+$('hits').onclick=$('top').onclick=e=>{const b=e.target.closest('[data-i]');if(b)open(b.dataset.i)};
+function view(v){for(const b of document.querySelectorAll('nav button')){b.setAttribute('aria-pressed',b.dataset.v==v);$(b.dataset.v).hidden=b.dataset.v!=v}}
+for(const b of document.querySelectorAll('nav button'))b.onclick=()=>view(b.dataset.v);
+const X={ch:['Шанса за дефкон во следниот меч',e=>e.ch,v=>v+'%','Наша проценка, ако играчот игра 60+ минути.'],luck:['Најголем заостанок зад шансите',e=>e.p=='G'?null:+(e.xg+e.xa-e.g-e.a).toFixed(1),v=>f(v),'Очекувани голови и асистенции минус вистинските. Висока бројка значи дека шансите доаѓаат, а поените не.']};
+for(const k in R)X[k]=[R[k][0].replace(' (помалку е подобро)','')+(k=='dr'||k=='xgc'?', најмалку':'')+' на 90 мин',e=>e.r[k],v=>f(v,R[k][1]),''];
+$('m').innerHTML=Object.keys(X).map(k=>`<option value="${k}">${X[k][0]}</option>`).join('');
+function top(){const k=$('m').value,x=X[k],s=k=='dr'||k=='xgc'?1:-1;$('mh').textContent=x[3];$('top').innerHTML=D.filter(e=>e.mn>=450&&(!$('o').value||e.p==$('o').value)&&x[1](e)!=null).sort((a,b)=>s*(x[1](a)-x[1](b))).slice(0,20).map(e=>`<button class="li" data-i="${e.i}"><span>${esc(e.n)}<small>${e.t}, ${PN[e.p]}, £${f(e.c)}m${k=='ch'?`, ГВ${e.fx[0]} против ${e.fx[1]}, досега ${e.ht[0]} од ${e.ht[1]}`:''}</small></span><b>${x[2](x[1](e))}</b></button>`).join('')}
+$('m').onchange=$('o').onchange=top;
+$('cmb').innerHTML=[['Дефкон: сопствен рекорд','−11,6%','Многу помага'],['Дефкон: дома или гости','−0,5%','Не е докажано'],['Дефкон: против кој игра','−0,1%','Не помага'],['Дефкон: посед и долги топки','+0,2%','Не помага'],['xG+xA: допири во 16м, шансите и шутовите','−1,8%','Помага оваа сезона, лани не е потврдено'],['xG+xA: колку шанси дава противникот','−1,0%','Не е докажано'],['xG+xA: страна на напад против слаба страна','+0,3%','Не помага'],['xG+xA: тип напад против слабост','+0,2%','Не помага']].map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
+$('src').innerHTML=[['Имаме сега, бесплатно','FPL-Core-Insights: сите FPL бројки, шутови со локација, допири, додавања, дуели, трчање, спринтови. Авторот дозволува слободна употреба. Не пишува од кого се деталните податоци, па пред наплата треба писмена потврда.','https://github.com/olbauday/FPL-Core-Insights','Отвори'],['Вистинска топлинска мапа, се плаќа','TheStatsAPI: допири по место на терен, по меч и по сезона. Од 50 долари месечно, 7 дена проба, комерцијална употреба е дозволена на платените планови. Не кажуваат од кого се податоците, а покриеноста за Премиер лига 2026/27 треба да се провери со пробата.','https://www.thestatsapi.com/','Цени'],['Не ја решава мапата','Sportmonks, од 29 евра месечно: координатите се само за топката, не за играчот.','https://www.sportmonks.com/football-api/plans-pricing','Цени'],['Најдобро, цена само на барање','Opta (Stats Perform): секој допир и настан. Нема јавна цена.','https://www.statsperform.com/insights/how-much-does-sport-data-cost/','Повеќе'],['Не смееме без дозвола','FotMob забранува автоматско земање и комерцијална употреба. FPL исто така бара писмена дозвола.','https://www.fotmob.com/tos.txt','Услови'],['Веќе не постои','FBref ги тргна напредните податоци во јануари 2026, по барање на Opta.','https://awfulannouncing.com/soccer/sports-reference-pulls-advanced-data-agreement-violation-dispute.html','Вест']].map(s=>`<div><b>${s[0]}</b>${s[1]} <a href="${s[2]}">${s[3]}</a></div>`).join('');
+fetch('players.json').then(r=>r.json()).then(d=>{D=d;show(D.find(e=>e.n=='Haaland')||D[0]);top()}).catch(()=>{$('who').innerHTML='<main><p>Податоците не се вчитаа. Освежи ја страницата.</p></main>'});
+}</script></body></html>
