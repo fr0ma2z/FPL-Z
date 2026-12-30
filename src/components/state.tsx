@@ -6,6 +6,7 @@ import type { LogEntry } from "@/lib/review";
 import type { Club, Player, Pos, Snapshot } from "@/lib/types";
 import type { Mode } from "./nav";
 
+export const OFFLINE = "FPL Z cannot be reached. Check your connection.";
 /** What the Players list shows. Kept here so it survives a change of tab. */
 export interface Filter { q: string; pos: 0 | Pos; key: string; ahead: number; back: number; team: number; max: number; who: "all" | "mine" | "watch" | "fit" }
 export const FILTER: Filter = { q: "", pos: 0, key: "xp", ahead: 5, back: 5, team: 0, max: 0, who: "all" };

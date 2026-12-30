@@ -5,11 +5,11 @@ import { chipsLeft } from "@/lib/normalize";
 import type { ChipName, Snapshot } from "@/lib/types";
 import type { EntryImport } from "@/server/fpl";
 import { parseEntry } from "@/lib/entry";
-import { useApp } from "./state";
+import { OFFLINE, useApp } from "./state";
 
 const imported = (x: EntryImport, entry: number, s: Snapshot) => (o: Manager): Manager => ({ ...o, squad: x.squad.map(({ id, sell }) => ({ id, sell })), bank: x.bank ?? 0, free: x.free ?? 1, made: 0, chips: (x.chips as ChipName[] | null) ?? (s.nextGw ? chipsLeft(s.chips, [], s.nextGw) : []), confirmed: false, locks: o.locks.filter((i) => x.squad.some((q) => q.id === i)), origin: `Public picks from Gameweek ${x.gw}${x.freeHitSkipped ? ", before your Free Hit" : ""}`, entry, gw: s.currentGw ?? x.gw, recent: x.recent ?? [], picked: x.picked ?? undefined, season: x.season ?? undefined, set: undefined });
 async function fetchTeam(id: number): Promise<EntryImport> {
-  let r: Response; try { r = await fetch(`/api/entry/${id}`); } catch { throw new Error("FPL Z cannot be reached. Check your connection."); }
+  let r: Response; try { r = await fetch(`/api/entry/${id}`); } catch { throw new Error(OFFLINE); }
   const j = await r.json(); if (!r.ok) throw new Error(r.status === 404 ? "FPL has no public team with that number, or it has no picks yet." : j.error); return j as EntryImport;
 }
 /** Loads a team from a pasted link or number. */

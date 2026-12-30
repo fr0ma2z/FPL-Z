@@ -31,7 +31,7 @@ function Verdict({ id }: { id: number }) {
   if (m.squad.length !== 15 || c?.error != null) return <Act mid onClick={() => shut("player")}>Done</Act>;
   if (!c) return <Act disabled sub="Trying him in your team">One moment</Act>;
   const { option: o, owned, better, why } = c.data!, good = !!o && o.net >= MIN_GAIN && better >= CLEAR_EDGE, go = () => { if (o) { setTrial(o.move); nav({ sheet: "swap" }); } };
-  if (!o) return <Act mid sub={why} onClick={() => shut("player")}>{owned ? "Keep him" : "Not possible now"}</Act>;
+  if (!o) return owned ? <Act mid sub={why} onClick={() => shut("player")}>Keep him</Act> : <Act sub={why} onClick={() => nav({ sheet: "compare" })}>Compare with your players</Act>;
   const line = `${signed(o.net)} points over ${ahead(n)}`;
   return owned ? <Act onClick={go} sub={good ? line : `Best swap: ${name(o.move.in)}, ${signed(o.net)} points`}>{good ? `${name(o.move.in)} looks better` : "Keep him"}</Act> : <Act onClick={go} sub={good ? line : `Best swap: ${name(o.move.out)}, ${signed(o.net)} points`}>{good ? `Buy him for ${name(o.move.out)}` : "Not worth a transfer"}</Act>;
 }

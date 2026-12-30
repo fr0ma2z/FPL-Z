@@ -11,7 +11,7 @@ import { CompareSheet, PlayerSheet } from "./player";
 import { FilterSheet, Players } from "./players";
 import { Settings } from "./settings";
 import { Act, Slot } from "./shell";
-import { AppState, useApp } from "./state";
+import { AppState, OFFLINE, useApp } from "./state";
 import { Steps } from "./steps";
 import { Clubs, Stats } from "./tables";
 import { Tabs } from "./tabs";
@@ -38,7 +38,7 @@ export function App() {
       const get = async () => { const r = await fetch(address(mode)), keep = r.clone(), j = await r.json(); if (!r.ok) throw new Error(j.error); if (on()) { setData({ mode, s: j }); setErr(null); setNow(Date.now()); void save(mode, keep); } return j as Snapshot; };
       // The hosting network may answer with an older copy while it fetches a new one, so look once more shortly after.
       const s = await get(); if (mode === "live" && Date.now() - Date.parse(s.asOf) > FRESH) { await new Promise((r) => setTimeout(r, 4000)); if (on()) await get(); }
-    } catch (e) { if (on()) setErr({ mode, text: e instanceof TypeError ? "FPL Z cannot be reached. Check your connection." : e instanceof Error ? e.message : "Unknown error" }); }
+    } catch (e) { if (on()) setErr({ mode, text: e instanceof TypeError ? OFFLINE : e instanceof Error ? e.message : "Unknown error" }); }
     if (on()) setBusy(false);
   }, [mode]);
   useEffect(() => {
@@ -50,7 +50,7 @@ export function App() {
   }, [mode, mounted, load]);
   const s = data?.mode === mode ? data.s : null, fail = err?.mode === mode ? err.text : null, refresh = useCallback(() => void load(() => true), [load]);
   return <div className="app"><Cloth />{s ? <AppState key={`${mode}:${s.season}`} s={s} mode={mode} now={now} refresh={refresh} busy={busy} fail={fail}><Shell place={place} /></AppState>
-    : <><main className="screen"><header className="hero dark"><div className="top"><h1>FPL Z</h1></div>{fail && <p className="big-line">FPL is not answering</p>}</header><div className="rows">{fail ? <><p style={{ paddingTop: 18 }}>{fail}</p><p className="two" style={{ paddingTop: 8 }}>FPL Z never gives advice without real data. Try again in a minute, or look around with invented players.</p><button type="button" className="quiet" onClick={() => nav({ mode: "demo" })}>Open the demo</button></> : <Bones n={9} label="Loading players and fixtures" />}</div><div className="foot">{fail ? <Act mid disabled={busy} onClick={refresh}>{busy ? "Trying" : "Try again"}</Act> : <Act mid disabled>Loading</Act>}</div></main><Tabs tab={place.tab} /></>}</div>;
+    : <><main className="screen"><header className="hero dark"><div className="top"><h1>FPL Z</h1></div>{fail && <p className="big-line">{fail === OFFLINE ? "You are offline" : "FPL is not answering"}</p>}</header><div className="rows">{fail ? <><p style={{ paddingTop: 18 }}>{fail}</p><p className="two" style={{ paddingTop: 8 }}>FPL Z never gives advice without real data. Try again in a minute, or look around with invented players.</p><button type="button" className="quiet" onClick={() => nav({ mode: "demo" })}>Open the demo</button></> : <Bones n={9} label="Loading players and fixtures" />}</div><div className="foot">{fail ? <Act mid disabled={busy} onClick={refresh}>{busy ? "Trying" : "Try again"}</Act> : <Act mid disabled>Loading</Act>}</div></main><Tabs tab={place.tab} /></>}</div>;
 }
 function Shell({ place: { tab, over, sheet, player } }: { place: Place }) {
   const { m, mode } = useApp(), late = useSync(), week = /^week-(\d+)$/.exec(sheet ?? "");

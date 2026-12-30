@@ -4,7 +4,7 @@ import bt from "@/lib/backtest.json" with { type: "json" };
 import { review } from "@/lib/review";
 import { saveFile } from "@/lib/save";
 import type { Week } from "@/lib/replay";
-import { int, plural, pt, Row, signed, Table } from "./bits";
+import { int, plural, pt, Row, signed, Table, word } from "./bits";
 import { Icon, Sheet, Title } from "./shell";
 import { useApp } from "./state";
 
@@ -17,8 +17,8 @@ export function Learning() {
   const coming = s.fixtures.filter((f) => !f.finished && f.kickoff).sort((a, b) => a.kickoff!.localeCompare(b.kickoff!))[0], live = coming && Date.parse(coming.kickoff!) < now, late = d?.weeks.slice(-6) ?? [];
   const own = new Set(m.squad.map((o) => o.id)), all = Object.entries(d?.moved ?? {}).map(([id, [a, b]]) => ({ id: Number(id), a, b })).filter((x) => Math.abs(x.b - x.a) >= 0.1).sort((x, y) => Math.abs(y.b - y.a) - Math.abs(x.b - x.a)), mine = all.filter((x) => own.has(x.id)), shown = (mine.length ? mine : all).slice(0, 5);
   return <Sheet tall cap={<><Title>What it has learned</Title><div className="tell" style={{ marginTop: 10 }}><b className="huge num three" style={{ fontSize: "clamp(3rem, 9.5cqh, 5rem)" }}>{L.matches}</b><span>matches this season<br /><span className="two">{mode === "demo" ? "all of them invented" : `${plural(L.gws, "gameweek")}${L.now ? ` and ${L.now.done} of ${L.now.of} in Gameweek ${L.now.gw}` : ""}`}</span></span></div></>}>
-    <dl className="pairs"><div><dt>Performances by players</dt><dd>{int(L.games)}</dd></div>{L.seasons.length > 0 && <div><dt>Seasons before this one</dt><dd>{L.seasons.join(" and ")}, {int(L.before)} more</dd></div>}<div><dt>Last looked at FPL</dt><dd>{time(at, "short")}</dd></div>{coming && <div><dt>Learns again</dt><dd>{live ? "when" : "after"} {club(coming.home).name} v {club(coming.away).name}{live ? " ends" : `, ${time(coming.kickoff, "day")}`}</dd></div>}</dl>
-    <p className="two small">It learns by itself. After each match it works out every player and club again, then checks its own past forecasts.</p>
+    <dl className="pairs"><div><dt>Player performances</dt><dd>{int(L.games)}</dd></div>{L.seasons.length > 0 && <div><dt>From the last {word(L.seasons.length)} seasons</dt><dd>{int(L.before)}</dd></div>}<div><dt>Last looked at FPL</dt><dd>{time(at, "short")}</dd></div></dl>
+    <p>It learns by itself after each match. {coming && <>{live ? "Playing now" : "Next"}: {club(coming.home).name} v {club(coming.away).name}{live ? "" : `, ${time(coming.kickoff, "short")}`}.</>}</p>
     <h2>How close it comes</h2>{err ? <p className="note">The check did not load. Try again in a minute.</p> : !d ? <p className="two" role="status">Checking its past forecasts.</p> : d.weeks.length < 3 ? <p className="two">It needs a few more gameweeks to check itself.</p> : <>
       <p>It misses by <b className="num">{mean(d.weeks, "miss").toFixed(2)}</b> points a player on average. A player&apos;s recent average misses by <span className="num">{mean(d.weeks, "form").toFixed(2)}</span>.</p><Chart weeks={d.weeks} />
       <p className="two small">Each forecast was made again with only the matches before that gameweek. {d.weeks.length > 8 && `Had it stopped learning after Gameweek 3, it would miss by ${mean(late, "stopped").toFixed(2)} in the last ${late.length} gameweeks, not ${mean(late, "miss").toFixed(2)}.`}</p></>}

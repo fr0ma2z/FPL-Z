@@ -6,7 +6,7 @@ import { score, type Official } from "@/lib/score";
 import { Fx, int, money, plural, Row, Squad, Bones } from "./bits";
 import { nav } from "./nav";
 import { Act, Icon, Screen, Sheet, Title } from "./shell";
-import { useApp } from "./state";
+import { OFFLINE, useApp } from "./state";
 import { useAnswer } from "./work";
 
 /** What is left to do, in a few words. */
@@ -23,8 +23,8 @@ export function NextMove() {
 }
 /** One line: what the forecast has learned from, and when it last looked at FPL. */
 export function Learned() {
-  const { s, mode, time } = useApp(), at = s.sources.map((x) => x.retrievedAt).filter((x) => x != null).sort().at(-1) ?? s.asOf, old = s.sources.some((x) => x.stale);
-  return <button type="button" className="learned" onClick={() => nav({ over: "record" })}>{old ? <b className="bad">FPL is not answering</b> : <b>{mode === "demo" ? "Invented data" : `Learned from ${plural(s.learned.matches, "match", "matches")}`}</b>}<span>{old ? "Data from" : "Updated"} {time(at, "short")}<Icon name="go" /></span></button>;
+  const { s, mode, time, fail } = useApp(), at = s.sources.map((x) => x.retrievedAt).filter((x) => x != null).sort().at(-1) ?? s.asOf, old = fail != null || s.sources.some((x) => x.stale);
+  return <button type="button" className="learned" onClick={() => nav({ over: "record" })}>{old ? <b className="bad">{fail === OFFLINE ? "You are offline" : "FPL is not answering"}</b> : <b>{mode === "demo" ? "Invented data" : `Learned from ${plural(s.learned.matches, "match", "matches")}`}</b>}<span>{old ? "Data from" : "Updated"} {time(at, "short")}<Icon name="go" /></span></button>;
 }
 /** Official points and minutes, needed only after the last whistle to count FPL's automatic substitutions. */
 export function useOfficial(gw: number, on: boolean): Official | null {

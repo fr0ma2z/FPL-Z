@@ -5,11 +5,11 @@ import { COMP_LABEL, type EuroData } from "@/lib/europe";
 import type { Delta } from "@/lib/movement";
 import { saveFile } from "@/lib/save";
 import { GROUPS, show, STAT, STATS, toCsv, type Group } from "@/lib/stats";
-import type { Player } from "@/lib/types";
+import { POSITIONS, POS_NAME, type Player } from "@/lib/types";
 import { lastGws, span } from "@/lib/window";
-import { flagged, fold, int, plural, Seg, Table, Warn } from "./bits";
+import { flagged, fold, int, plural, Table, Warn } from "./bits";
 import { nav } from "./nav";
-import { Act, Sheet, Title } from "./shell";
+import { Act, Icon, Sheet, Title } from "./shell";
 import { useApp } from "./state";
 
 const dash = "–";
@@ -45,10 +45,8 @@ export function Stats() {
     return s.players.filter((p) => (!f || fold(`${p.name} ${p.full ?? ""} ${club(p.team).name} ${club(p.team).short}`).includes(f)) && (!pos || p.pos === pos) && (!team || p.team === team)).sort((a, b) => { if (sort.key === "name") return sort.dir * a.name.localeCompare(b.name); const x = v.get(a.id), y = v.get(b.id); if (x == null || y == null) return x == null ? (y == null ? a.id - b.id : 1) : -1; return sort.dir * (x - y) || a.id - b.id; });
   }, [s, q, pos, team, sort, cols, club]);
   const by = (key: string) => setSort((x) => ({ key, dir: x.key === key ? (x.dir === 1 ? -1 : 1) : key === "name" ? 1 : -1 })), head = (key: string, label: string, title?: string) => <th scope="col" key={key} title={title} aria-sort={sort.key === key ? (sort.dir === 1 ? "ascending" : "descending") : undefined}><button type="button" className="sort" onClick={() => by(key)}>{label}</button></th>;
-  return <Sheet tall wide act={<Act mid sub={`${int(rows.length)} players, every figure`} onClick={() => void saveFile(`fpl-z-gw${s.nextGw ?? ""}.csv`, "text/csv", toCsv(rows, s))}>Download as CSV</Act>} cap={<><Title>Every FPL stat</Title><p className="two">{span(lastGws(s.events.filter((e) => e.finished).map((e) => e.id), 0))}, season so far</p></>}>
-    <label className="field"><span className="sr">Search</span><input type="search" value={q} onChange={(e) => { setQ(e.target.value); setN(40); }} placeholder="Player or club" autoComplete="off" autoCorrect="off" spellCheck={false} /></label>
-    <Seg label="Position" value={pos} options={[[0, "All"], [1, "GK"], [2, "DEF"], [3, "MID"], [4, "FWD"]]} onChange={(x) => setFilter({ pos: x as typeof pos })} />
-    <div className="form"><label>Show<select className="box" value={view} onChange={(e) => { const v = e.target.value as View; setView(v); setSort({ key: v === "main" ? "points" : STATS.find((x) => x.group === v)!.key, dir: -1 }); }}><option value="main">Key figures</option>{GROUPS.map((x) => <option key={x}>{x}</option>)}</select></label><label>Club<select className="box" value={team} onChange={(e) => setFilter({ team: Number(e.target.value) })}><option value={0}>All clubs</option>{s.clubs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label></div>
+  return <Sheet tall wide act={<Act mid sub={`${int(rows.length)} players, every figure`} onClick={() => void saveFile(`fpl-z-gw${s.nextGw ?? ""}.csv`, "text/csv", toCsv(rows, s))}>Download as CSV</Act>} cap={<><Title>Every FPL stat</Title><p className="two">{span(lastGws(s.events.filter((e) => e.finished).map((e) => e.id), 0))}, season so far</p><label className="field" style={{ marginTop: 6 }}><Icon name="market" /><span className="sr">Search</span><input type="search" value={q} onChange={(e) => { setQ(e.target.value); setN(40); }} placeholder="Player or club" autoComplete="off" autoCorrect="off" spellCheck={false} /></label></>}>
+    <div className="form three"><label>Show<select className="box" value={view} onChange={(e) => { const v = e.target.value as View; setView(v); setSort({ key: v === "main" ? "points" : STATS.find((x) => x.group === v)!.key, dir: -1 }); }}><option value="main">Key figures</option>{GROUPS.map((x) => <option key={x}>{x}</option>)}</select></label><label>Position<select className="box" value={pos} onChange={(e) => setFilter({ pos: Number(e.target.value) as typeof pos })}><option value={0}>All</option>{POSITIONS.map((x) => <option key={x} value={x}>{POS_NAME[x]}</option>)}</select></label><label>Club<select className="box" value={team} onChange={(e) => setFilter({ team: Number(e.target.value) })}><option value={0}>All</option>{s.clubs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label></div>
     {rows.length ? <Table tall label="Players" head={<>{head("name", "Player")}{cols.map((c) => head(c.key, c.label, c.title))}</>}>{rows.slice(0, n).map((p) => <tr key={p.id}><th scope="row"><button type="button" onClick={() => nav({ player: p.id })} style={{ minHeight: 28 }}>{p.name} <span className="two small">{club(p.team).short}</span></button>{flagged(p) && <> <Warn p={p} /></>}</th>{cols.map((c) => <td key={c.key}>{c.text(p)}</td>)}</tr>)}</Table> : <p className="two">No player matches.</p>}
     {rows.length > n && <button type="button" className="quiet" onClick={() => setN(n + 100)}>Show 100 more of {int(rows.length)}</button>}
     <p className="two small">A dash means FPL has not published that figure. xPts are the points FPL Z expects. How many people buy a player never changes a forecast.</p></Sheet>;
