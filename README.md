@@ -16,15 +16,21 @@ Open http://localhost:3000. If live FPL data cannot be reached, the app says so 
 
 ## Screens
 
-One promise: know your best move before every deadline. Three tabs, with everything else one tap deeper.
+One promise: know your best move before every deadline. Every screen has one blue button, and it is always the next thing to do.
 
 | Screen | What it does |
 | --- | --- |
-| First visit | Paste your FPL team link |
-| My team | Your team exactly as picked, with coloured fixtures. One button opens the suggestions: transfer, captain and lineup, each with a reason. Team analysis and settings sit below |
-| Players | Check your player: search anyone for a full file built from FPL data. Rank by any main figure over a period you pick. Compare up to three. Every FPL stat, with a CSV, is one tap away |
-| Plan | Transfers and chips over the next 1, 3 or 5 gameweeks, and every club's fixtures from easiest to hardest. The club table is one tap away |
-| Menu | Team settings, every FPL stat, club table, track record |
+| First visit | Paste your FPL team link, or look around with an example team |
+| My team | Your team exactly as picked on FPL, with its points. Below it you can add a transfer you already made on FPL, because FPL hides new ones until the deadline |
+| Suggestions | One decision to a screen: the transfer, the captain, the lineup, then the finished team to copy into FPL. Say when you have copied it and the next advice starts from there |
+| Players | Check your player: search anyone for a full file built from FPL data, and see at once whether he is worth a transfer in your team. Rank by any main figure over a period you pick |
+| Plan | Transfers week by week over the next 1, 3 or 5 gameweeks, chips and fixtures |
+| What it has learned | How many matches the forecast has learned from, when it last looked at FPL, and how far off it was in every gameweek so far |
+| Menu | Team analysis and settings, fixtures, club table, every FPL stat with a CSV |
+
+## How it learns
+
+When someone opens the app and its copy is more than a few minutes old, the server reads the player list, the fixtures and the newest gameweeks from FPL, five files in all. Finished gameweeks are kept, so they are not asked for again. A match counts as soon as it is over. The forecast is then worked out again, and every past gameweek is replayed with only the matches before it to see how close it came. Nothing runs on a timer: FPL's terms do not allow automated collection, so nothing is read when nobody is using the app.
 
 `docs/SIMULATED_REVIEW.md` holds a simulated review by 100 invented managers. It is not customer evidence.
 
@@ -35,9 +41,7 @@ One promise: know your best move before every deadline. Three tabs, with everyth
     npm run test:e2e       # browser tests on desktop and phone sizes, after a build
     npm run backtest       # downloads past seasons to .data/ and repeats the forecast test
 
-## Test page
-
-`npx tsx scripts/preview.ts <folder>` packages the running app as a static page with a saved copy of FPL data, for trying it without a server. That page cannot reach FPL, so a team is loaded by pasting the text of FPL's public picks page.
+To use a Chromium that is already installed, set `CHROMIUM_PATH` to it. One browser test measures the colours on 15 phone screens and fails when a screen drifts from about 60% white, 30% gray and 10% blue.
 
 ## Optional extras
 
@@ -49,7 +53,7 @@ Copy `.env.example` to `.env.local`. Nothing in it is required.
 
 ## Where things are
 
-- `src/lib`: rules, forecast model, lineups, transfer search, planner, simulator. No network or clock, so all of it is unit tested.
+- `src/lib`: rules, forecast model, lineups, transfer search, planner, simulator. No network or clock, so all of it is unit tested. `answer.ts` makes the one answer every screen shows, and `replay.ts` is the forecast checking itself. `brain.ts` runs the heavy sums beside the page, so a phone stays quick.
 - `src/server`: FPL, European and database access. Keys stay here.
 - `src/components`, `src/app/tokens.css`: the screens, and every colour, font and timing.
 - `scripts`: training, backtest, migrations, snapshots, and a rehearsal server that replays real archived data.

@@ -15,6 +15,10 @@
 | A headline move must also win at least 55% of simulations | Judgement. A larger forecast gain can still be close to a coin flip. Ties count against moving |
 | A transfer from the last two gameweeks is not undone | The manager has just decided it. The app does not suggest selling the new player, unless FPL flags them, or buying back the old one. The planner follows the same rule, and any pair can still be compared by hand |
 | Free transfers, bank and chips come from public FPL history | FPL publishes them for past deadlines. Only transfers made since the last deadline stay private |
+| New transfers are added by hand | FPL hides them until the deadline and the app never asks for a login. The person picks who went out and who came in, and can undo it |
+| FPL is read only when someone opens the app | Its terms forbid automated collection (28d). A refresh reads five files, and settled gameweeks are kept |
+| A match teaches the forecast as soon as it is over | The owner asked for an app that learns after every round. Bonus points can still change until FPL settles the gameweek |
+| The app shows its own average miss | People can judge it for themselves. It is always shown next to a player's recent average, with the gameweeks it covers |
 
 ## Model
 
@@ -41,10 +45,13 @@ A beam search over up to two transfers a week. It is approximate, holds prices a
 ## Design
 
 - The owner's palette: ghost white `#FEFFFA` for about 60% of a screen, cool gray `#404147` for about 30%, freezing blue `#054861` for about 10%. Every other colour is a tint of these, except red for errors. All of them are in `src/app/tokens.css`.
+- Gray and blue are equally dark, so next to each other they read as one colour. They never touch: white is always between them. White is the person's own team, gray is one large area that says where they are, and blue is only for what to do.
+- One blue button on each screen. The owner found earlier versions chaotic, so a screen that needs a second main button is two screens.
+- The suggestions are steps, one decision at a time, because the owner asked for "Apple, very simple" and left the choice between three prototypes to us.
 - Montserrat for headings and body, at the owner's request, served from the app itself. Large titles, segmented controls and sheets, following the `apple-design`, `mobile-native` and `emil-design-eng` guidance in github.com/emilkowalski/skills.
 - Phone first. The owner asked for a mobile app, read as a web app that installs to the home screen, not a store build.
 - The tab bar indicator is a real spring (`SPRING` in `src/components/tabs.tsx`), so a second tap mid-flight keeps its speed. With reduced motion it jumps.
-- Three tabs, at the owner's request for a simple app: My team, Players, Plan. Nothing was removed. The full stats table, club table, team settings and track record moved one tap deeper.
+- Three tabs, at the owner's request for a simple app: My team, Players, Plan. Everything else is in the menu.
 - Fixture difficulty uses green, grey and red as FPL does (`--f1` to `--f5`). It is the one place where colour carries meaning, so it sits outside the 60/30/10 palette. The values are FPL's own ratings.
 - Shirts are plain drawings in club colours (`src/lib/kits.ts`), not official kits or photographs.
 - Every figure from past matches names the gameweeks it covers.
