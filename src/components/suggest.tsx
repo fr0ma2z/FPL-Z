@@ -18,7 +18,7 @@ export function Suggest() {
   const r = useMemo(() => { try { return answer(s, m, minute); } catch (e) { return { blocked: [e instanceof Error ? e.message : "The comparison failed."] }; } }, [s, m, minute]);
   if ("blocked" in r) return <section className="panel"><h1>No advice right now</h1><ul className="list">{r.blocked.map((x) => <li key={x}>{x}</li>)}</ul><div><button type="button" className="primary" onClick={() => go("team")}>Check my team</button></div></section>;
   return <><NewWeek />{m.picked && <Back to="today">My team</Back>}<div className="head"><div><h1>Gameweek {r.gw} suggestions</h1><p className="muted">Deadline {time(s.deadline)}</p></div></div><Short r={r} /><Share r={r} /><Transfer r={r} /><LineupAdvice r={r} />
-    <nav className="doors" aria-label="Go further"><Door to="planner" title="See the next 5 gameweeks" sub="Your transfers and chips, week by week" /><Door to="record" title="Does this work?" sub="How the forecast did on past seasons, wins and losses" /></nav></>;
+    <nav className="doors" aria-label="Go further"><Door to="planner" title="See the next 5 gameweeks" sub="Your transfers and chips, week by week" /><Door to="record" title="Does this work?" sub="How the forecast did this season, wins and losses" /></nav></>;
 }
 /** Sends the answer to a chat, or copies it where the phone has no share sheet. */
 function Share({ r }: { r: Answer }) {

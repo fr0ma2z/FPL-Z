@@ -4,8 +4,8 @@
 
 **Blockers**
 
-- Hosting: the owner needs to import the repo into Vercel. Whether FPL answers Vercel's servers is untested.
-- Proof: the model has not beaten the most-bought policy, so it should not be sold on that claim.
+- Design: the owner rejected the three-tab look too and is choosing between three prototypes.
+- Proof: this season the model is only just ahead of buying the most-bought player, within noise, so it should not be sold on that claim.
 - European data needs an API-Football key and permission to use it.
 - The design uses the owner's palette and a spring tab bar built from their description. The four Instagram references could not be opened, so details may differ.
 

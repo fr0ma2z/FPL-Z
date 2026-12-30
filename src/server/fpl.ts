@@ -26,11 +26,13 @@ export async function liveData(): Promise<Built> {
   const [b, f] = await Promise.all([read("bootstrap-static/", Bootstrap, 5 * MIN), read("fixtures/", Fixtures, 10 * MIN)]);
   const done = b.data.events.filter((e) => e.finished).map((e) => e.id);
   // Settled gameweeks are kept for six hours so later FPL corrections still arrive; the two newest are checked more often.
-  const weeks = await limit(done, 4, async (gw) => { try { const r = await read(`event/${gw}/live/`, Live, gw >= done.length - 1 ? 30 * MIN : 360 * MIN); return { gw, ...r }; } catch { return null; } });
-  const got = weeks.filter((w) => w != null), missing = done.length - got.length;
+  // The gameweek being played joins in as soon as one of its matches is over, so forecasts learn from it the same night.
+  const now = b.data.events.find((e) => e.is_current && !e.finished)?.id, want = now != null && f.data.some((x) => x.event === now && (x.finished || x.finished_provisional)) ? [...done, now] : done;
+  const weeks = await limit(want, 4, async (gw) => { try { const r = await read(`event/${gw}/live/`, Live, gw === now ? 5 * MIN : gw >= done.length - 1 ? 30 * MIN : 360 * MIN); return { gw, ...r }; } catch { return null; } });
+  const got = weeks.filter((w) => w != null), missing = want.length - got.length;
   const src = (name: string, x: { retrievedAt: string; stale: boolean; error: string | null }): SourceState => ({ name, retrievedAt: x.retrievedAt, stale: x.stale, error: x.error });
   const sources = [src("FPL players and prices", b), src("FPL fixtures", f)];
-  if (done.length) { const old = got.map((w) => w.retrievedAt).sort()[0] ?? null, bad = got.some((w) => w.stale) || missing > 0; sources.push({ name: "Match results", retrievedAt: old, stale: bad, error: missing ? `${missing} of ${done.length} gameweeks could not be loaded, so forecasts use fewer matches.` : bad ? "Some gameweeks are from an earlier copy." : null }); }
+  if (want.length) { const old = got.map((w) => w.retrievedAt).sort()[0] ?? null, bad = got.some((w) => w.stale) || missing > 0; sources.push({ name: "Match results", retrievedAt: old, stale: bad, error: missing ? `${missing} of ${want.length} gameweeks could not be loaded, so forecasts use fewer matches.` : bad ? "Some gameweeks are from an earlier copy." : null }); }
   const key = [b.retrievedAt, f.retrievedAt, ...got.map((w) => w.retrievedAt), sources.map((s) => s.stale)].join();
   const { data } = await cached(`build:${key}`, MIN, async () => {
     const players = toPlayers(b.data), fixtures = toFixtures(f.data), history = toHistory(got.map((w) => ({ gw: w.gw, live: w.data })), players, fixtures);

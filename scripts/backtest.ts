@@ -2,9 +2,10 @@
  * Chronological backtest on held-out seasons. Every forecast sees only gameweeks before its deadline.
  * Writes aggregate results to src/lib/backtest.json, which the Track record screen shows.
  */
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { season, inputAt, type Season, type GwPlayer } from "./archive";
-import { forecast } from "../src/lib/model";
+import { forecast, type Params } from "../src/lib/model";
+import CURRENT from "../src/lib/model-params.json" with { type: "json" };
 import { bestXi, realisedPoints } from "../src/lib/lineup";
 import type { Pos, Rules } from "../src/lib/types";
 
@@ -21,12 +22,14 @@ const mean = (a: number[]) => a.reduce((x, y) => x + y, 0) / (a.length || 1);
 const se = (a: number[]) => { const m = mean(a); return Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / Math.max(1, a.length - 1) / a.length); };
 function rng(seed: number) { return () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
+/** PARAMS=<file> tests another fit without changing the app. */
+const P = (process.env.PARAMS ? JSON.parse(readFileSync(process.env.PARAMS, "utf8")) : CURRENT) as unknown as Params;
 interface Row { id: number; gw: number; pos: Pos; pts: number; start: number; min: number; pStart: number; p60: number; xMin: number; recent: boolean; est: Record<Src, number> }
 function build(s: Season): Row[] {
   const out: Row[] = [];
   for (const gw of s.gws) {
     if (gw < 4) continue;
-    const f = forecast(inputAt(s, gw));
+    const f = forecast(inputAt(s, gw), P);
     for (const p of s.at.get(gw)!.values()) {
       const q = f.players[p.id].gws[gw], h = s.history.get(p.id)!, games = h.find((r) => r.gw === gw)!.fixtures.length;
       const avg = (k: number, minGames: boolean) => { const past = h.filter((r) => r.gw < gw && r.gw >= gw - k && (!minGames || r.min > 0)); return games * past.reduce((a, r) => a + r.pts, 0) / Math.max(1, past.reduce((a, r) => a + r.fixtures.length, 0)); };
@@ -92,7 +95,7 @@ async function run(name: string) {
   const gap = pol[4].res.map((r, i) => (r.total - pol[3].res[i].total) / gws.length);
   return { season: name, gws: [gws[0], gws[gws.length - 1]], gwCount: gws.length, n: pool.length, accuracy, mseGainVsForm: { mean: r3(mean(diffs)), se: r3(se(diffs)) }, byPos, calibration: cal, minutes, squads: N, managers: season_, managerGapVsForm: { mean: r3(mean(gap)), spread: r3(Math.sqrt(mean(gap.map((x) => (x - mean(gap)) ** 2)))) } };
 }
-const seasons = await Promise.all(["2025-26", "2026-27"].map(run));
-const out = { model: "fplz-1", trainedOn: "2024-25", source: "vaastav/Fantasy-Premier-League (MIT)", seasons };
+const seasons = await Promise.all((process.env.SEASONS ?? "2026-27").split(",").map(run));
+const out = { model: P.version, trainedOn: "2024-25 and 2025-26", source: "vaastav/Fantasy-Premier-League (MIT) and FPL", seasons };
 if (process.argv.includes("--write")) writeFileSync("src/lib/backtest.json", JSON.stringify(out, null, 2) + "\n");
 for (const s of seasons) { console.log(`\n${s.season} GW${s.gws.join("-")} (${s.gwCount} gws, n=${s.n})`); console.table(s.accuracy); console.log("MSE gain vs form", s.mseGainVsForm, "minutes", s.minutes, "\nbyPos", JSON.stringify(s.byPos), "\ncal", JSON.stringify(s.calibration)); console.table(s.managers); console.log("gap vs form per GW", s.managerGapVsForm); }

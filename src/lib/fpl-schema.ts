@@ -21,7 +21,7 @@ export const Bootstrap = z.object({
 });
 export const Fixtures = z.array(z.object({
   id: z.number(), event: z.number().nullable(), team_h: z.number(), team_a: z.number(), team_h_score: z.number().nullable(), team_a_score: z.number().nullable(), kickoff_time: z.string().nullable(),
-  provisional_start_time: z.boolean().default(false), started: z.boolean().nullish(), finished: z.boolean(), team_h_difficulty: opt, team_a_difficulty: opt,
+  provisional_start_time: z.boolean().default(false), started: z.boolean().nullish(), finished: z.boolean(), finished_provisional: z.boolean().default(false), team_h_difficulty: opt, team_a_difficulty: opt,
 })).min(1);
 export const Live = z.object({ elements: z.array(z.object({
   id: z.number(),

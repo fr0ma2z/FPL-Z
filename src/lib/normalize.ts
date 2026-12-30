@@ -20,7 +20,8 @@ export function readRules(b: B): Rules {
   const extra = b.game_settings.max_extra_free_transfers;
   return { ...DEFAULT_RULES, squad, clubLimit: b.game_settings.squad_team_limit ?? DEFAULT_RULES.clubLimit, transferCap: b.game_settings.transfers_cap ?? DEFAULT_RULES.transferCap, maxFree: extra ? extra + 1 : DEFAULT_RULES.maxFree, scoring, source: raw ? "feed" : "default" };
 }
-export const toFixtures = (f: z.infer<typeof Fixtures>): Fixture[] => f.map((x) => ({ id: x.id, gw: x.event, home: x.team_h, away: x.team_a, hs: x.team_h_score, as: x.team_a_score, kickoff: x.kickoff_time, provisional: x.provisional_start_time, started: !!x.started, finished: x.finished, fdrHome: x.team_h_difficulty, fdrAway: x.team_a_difficulty }));
+/** A match counts as finished at the final whistle. FPL confirms bonus points a few hours later. */
+export const toFixtures = (f: z.infer<typeof Fixtures>): Fixture[] => f.map((x) => ({ id: x.id, gw: x.event, home: x.team_h, away: x.team_a, hs: x.team_h_score, as: x.team_a_score, kickoff: x.kickoff_time, provisional: x.provisional_start_time, started: !!x.started, finished: x.finished || x.finished_provisional, fdrHome: x.team_h_difficulty, fdrAway: x.team_a_difficulty }));
 export const toPlayers = (b: B): Player[] => b.elements.filter((e) => POS.includes(e.element_type as Pos)).map((e) => ({
   id: e.id, code: e.code, name: e.web_name, full: `${e.first_name} ${e.second_name}`.trim() || e.web_name, born: e.birth_date || null, joined: e.team_join_date || null, team: e.team, pos: e.element_type as Pos, cost: e.now_cost, status: e.status, chance: e.chance_of_playing_next_round, news: e.news, newsAdded: e.news_added, newsLink: /^https:\/\//.test(e.scout_news_link) ? e.scout_news_link : null,
   eligible: e.can_select !== false && e.can_transact !== false && !e.removed, epNext: e.ep_next, owned: e.selected_by_percent, inEvent: e.transfers_in_event, outEvent: e.transfers_out_event, inTotal: e.transfers_in, outTotal: e.transfers_out,
@@ -32,15 +33,17 @@ export const toPlayers = (b: B): Player[] => b.elements.filter((e) => POS.includ
 export type HistoryMap = Map<number, HistRow[]>;
 export function toHistory(weeks: { gw: number; live: z.infer<typeof Live> }[], players: Player[], fixtures: Fixture[]): HistoryMap {
   const out: HistoryMap = new Map(), team = new Map(players.map((p) => [p.id, p.team])), byId = new Map(fixtures.map((f) => [f.id, f]));
-  for (const { gw, live } of [...weeks].sort((a, b) => a.gw - b.gw)) for (const e of live.elements) {
+  for (const { gw, live } of [...weeks].sort((a, b) => a.gw - b.gw)) { const open = fixtures.some((f) => f.gw === gw && !f.finished); for (const e of live.elements) {
     const t = team.get(e.id); if (t == null) continue;
     const ids = [...new Set(e.explain.map((x) => x.fixture))], s = e.stats;
+    // While a gameweek is being played, only players whose matches are all over have a result.
+    if (open && (!ids.length || ids.some((i) => byId.get(i)?.finished === false) || fixtures.some((f) => f.gw === gw && !f.finished && (f.home === t || f.away === t)))) continue;
     // A gameweek at a previous club says little about minutes at this one, so only this club's matches count as chances to start.
     const here = ids.filter((i) => { const f = byId.get(i); return f && (f.home === t || f.away === t); });
     if (ids.length && !here.length && s.minutes === 0) continue;
     const row: HistRow = { gw, fixtures: ids, min: s.minutes, starts: s.starts ?? (s.minutes >= 60 ? 1 : 0), g: s.goals_scored, a: s.assists, xg: s.expected_goals ?? 0, xa: s.expected_assists ?? 0, xgc: s.expected_goals_conceded ?? 0, cs: s.clean_sheets, gc: s.goals_conceded, dc: s.defensive_contribution ?? 0, saves: s.saves, bonus: s.bonus, yc: s.yellow_cards, pts: s.total_points };
     const l = out.get(e.id); if (l) l.push(row); else out.set(e.id, [row]);
-  }
+  } }
   return out;
 }
 const CHIPS: ChipName[] = ["wildcard", "freehit", "bboost", "3xc"];

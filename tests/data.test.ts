@@ -22,6 +22,12 @@ describe("FPL feed", () => {
     const live = Live.parse({ elements: [{ id: 1, stats, explain: [{ fixture: 1 }, { fixture: 2 }] }, { id: 2, stats: { ...stats, minutes: 0, total_points: 0 }, explain: [{ fixture: 3 }] }] }), ps = toPlayers(Bootstrap.parse(boot([el(), el({ id: 2 })]))), h = toHistory([{ gw: 1, live }], ps, [f(1, 1, 2), f(2, 2, 1), f(3, 2, 5)]);
     expect(h.get(1)![0]).toMatchObject({ min: 180, pts: 18, fixtures: [1, 2] }); expect(h.has(2)).toBe(false);
   });
+  it("learns from a match that is over while the rest of the gameweek waits", () => {
+    const f = (id: number, home: number, away: number, finished: boolean): Fixture => ({ id, gw: 1, home, away, hs: finished ? 1 : null, as: finished ? 0 : null, kickoff: null, provisional: false, started: finished, finished, fdrHome: 3, fdrAway: 3 });
+    const one = (id: number, fixture: number) => ({ id, stats: { minutes: 90, goals_scored: 0, assists: 0, clean_sheets: 0, goals_conceded: 0, saves: 0, bonus: 0, yellow_cards: 0, total_points: 2 }, explain: [{ fixture }] }), live = Live.parse({ elements: [one(1, 1), one(2, 2)] });
+    const ps = toPlayers(Bootstrap.parse(boot([el({ id: 1, team: 1 }), el({ id: 2, code: 2, team: 2 })]))), h = toHistory([{ gw: 1, live }], ps, [f(1, 1, 3, true), f(2, 2, 4, false)]);
+    expect(h.get(1)).toHaveLength(1); expect(h.get(2)).toBeUndefined();
+  });
 });
 describe("upstream fetching", () => {
   afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); clearCache(); });

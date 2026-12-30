@@ -129,3 +129,10 @@ The owner rejected the interface as chaotic and unclear. The review found the ca
 Checked: 96 unit tests, 30 browser tests on desktop and phone sizes, lint, types and build. Sharing through a phone's own share sheet was not tested on a real phone.
 
 Open: the app is not hosted, so it cannot be sold yet. In the past-season test, buying the most-bought player did slightly better than the model in both seasons, so claims of beating the crowd are not supported.
+
+## 30 December 2026, learning from every finished match
+
+- The forecast used to wait for a whole gameweek. It now learns from each match once it is over, so the three Gameweek 18 matches played on 29 December already count. Bonus points there are not final. Rankings over past gameweeks still use complete gameweeks only, so every player is compared over the same stretch.
+- The model was refitted on two full seasons, 2024/25 and 2025/26 (`fplz-2`), and tested on this season's Gameweeks 4 to 17, taken from FPL itself with `scripts/current.ts`. Typical error is 2.665 against 2.668 for the earlier fit, so practically the same, and 2.922 for a form average.
+- In the transfer test on this season the model made 54.5 points a week, the most-bought player 53.4 and never transferring 48.1. The earlier fit scored 54.9 in the same test. The gaps between the first two and between the fits are too small to call.
+- fpl-z.vercel.app runs the current main branch, and FPL answers its servers: live players, fixtures and a pasted team all load there.

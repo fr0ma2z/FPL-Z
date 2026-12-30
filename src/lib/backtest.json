@@ -1,287 +1,121 @@
 {
-  "model": "fplz-1",
-  "trainedOn": "2024-25",
-  "source": "vaastav/Fantasy-Premier-League (MIT)",
+  "model": "fplz-2",
+  "trainedOn": "2024-25 and 2025-26",
+  "source": "vaastav/Fantasy-Premier-League (MIT) and FPL",
   "seasons": [
-    {
-      "season": "2025-26",
-      "gws": [
-        4,
-        38
-      ],
-      "gwCount": 35,
-      "n": 13440,
-      "accuracy": [
-        {
-          "id": "fplz",
-          "label": "FPL Z model",
-          "rmse": 2.676,
-          "mae": 1.823,
-          "top": 4.879
-        },
-        {
-          "id": "form",
-          "label": "FPL-style form (rebuilt)",
-          "rmse": 2.983,
-          "mae": 2.041,
-          "top": 3.887
-        },
-        {
-          "id": "last5",
-          "label": "Last-five average",
-          "rmse": 3.097,
-          "mae": 2.246,
-          "top": 3.43
-        }
-      ],
-      "mseGainVsForm": {
-        "mean": 1.738,
-        "se": 0.089
-      },
-      "byPos": [
-        {
-          "pos": 1,
-          "n": 820,
-          "fplz": 2.546,
-          "form": 2.869
-        },
-        {
-          "pos": 2,
-          "n": 4759,
-          "fplz": 2.776,
-          "form": 3.125
-        },
-        {
-          "pos": 3,
-          "n": 6244,
-          "fplz": 2.576,
-          "form": 2.864
-        },
-        {
-          "pos": 4,
-          "n": 1617,
-          "fplz": 2.813,
-          "form": 3.062
-        }
-      ],
-      "calibration": [
-        {
-          "from": 0,
-          "n": 3099,
-          "forecast": 0.668,
-          "actual": 0.707
-        },
-        {
-          "from": 1,
-          "n": 2912,
-          "forecast": 1.443,
-          "actual": 1.612
-        },
-        {
-          "from": 2,
-          "n": 3050,
-          "forecast": 2.552,
-          "actual": 2.515
-        },
-        {
-          "from": 3,
-          "n": 3247,
-          "forecast": 3.419,
-          "actual": 3.368
-        },
-        {
-          "from": 4,
-          "n": 856,
-          "forecast": 4.36,
-          "actual": 4.273
-        },
-        {
-          "from": 5,
-          "n": 150,
-          "forecast": 5.395,
-          "actual": 5.127
-        },
-        {
-          "from": 6,
-          "n": 126,
-          "forecast": 7.026,
-          "actual": 6.563
-        }
-      ],
-      "minutes": {
-        "n": 13440,
-        "brierStart": 0.145,
-        "brierStartBase": 0.247,
-        "brier60": 0.15,
-        "brier60Base": 0.25,
-        "mae": 22.326
-      },
-      "squads": 60,
-      "managers": [
-        {
-          "id": "hold",
-          "label": "Never transfer",
-          "perGw": 42.871,
-          "vsHold": 0,
-          "moves": 0,
-          "holdCorrect": null,
-          "holds": 0
-        },
-        {
-          "id": "bought",
-          "label": "Most-bought player",
-          "perGw": 54.704,
-          "vsHold": 11.833,
-          "moves": 30.75,
-          "holdCorrect": null,
-          "holds": 0
-        },
-        {
-          "id": "last5",
-          "label": "Last-five average",
-          "perGw": 46.51,
-          "vsHold": 3.639,
-          "moves": 35,
-          "holdCorrect": 0,
-          "holds": 0
-        },
-        {
-          "id": "form",
-          "label": "FPL-style form (rebuilt)",
-          "perGw": 50.773,
-          "vsHold": 7.902,
-          "moves": 35,
-          "holdCorrect": 0,
-          "holds": 0
-        },
-        {
-          "id": "fplz",
-          "label": "FPL Z model",
-          "perGw": 54.007,
-          "vsHold": 11.136,
-          "moves": 34.683,
-          "holdCorrect": 0.316,
-          "holds": 19
-        }
-      ],
-      "managerGapVsForm": {
-        "mean": 3.234,
-        "spread": 2.18
-      }
-    },
     {
       "season": "2026-27",
       "gws": [
         4,
-        10
+        17
       ],
-      "gwCount": 7,
-      "n": 2812,
+      "gwCount": 14,
+      "n": 5529,
       "accuracy": [
         {
           "id": "fplz",
           "label": "FPL Z model",
-          "rmse": 2.596,
-          "mae": 1.766,
-          "top": 4.529
+          "rmse": 2.665,
+          "mae": 1.803,
+          "top": 4.561
         },
         {
           "id": "form",
           "label": "FPL-style form (rebuilt)",
-          "rmse": 2.868,
-          "mae": 1.969,
-          "top": 4.021
+          "rmse": 2.922,
+          "mae": 1.99,
+          "top": 4.061
         },
         {
           "id": "last5",
           "label": "Last-five average",
-          "rmse": 2.983,
-          "mae": 2.142,
-          "top": 4
+          "rmse": 3.023,
+          "mae": 2.171,
+          "top": 3.661
         }
       ],
       "mseGainVsForm": {
-        "mean": 1.485,
-        "se": 0.179
+        "mean": 1.434,
+        "se": 0.115
       },
       "byPos": [
         {
           "pos": 1,
-          "n": 154,
-          "fplz": 2.913,
-          "form": 3.091
+          "n": 305,
+          "fplz": 2.858,
+          "form": 3.022
         },
         {
           "pos": 2,
-          "n": 980,
-          "fplz": 2.718,
-          "form": 2.973
+          "n": 1904,
+          "fplz": 2.672,
+          "form": 2.921
         },
         {
           "pos": 3,
-          "n": 1351,
-          "fplz": 2.399,
-          "form": 2.715
+          "n": 2696,
+          "fplz": 2.55,
+          "form": 2.813
         },
         {
           "pos": 4,
-          "n": 327,
-          "fplz": 2.837,
-          "form": 3.051
+          "n": 624,
+          "fplz": 3.004,
+          "form": 3.309
         }
       ],
       "calibration": [
         {
           "from": 0,
-          "n": 749,
-          "forecast": 0.695,
-          "actual": 0.661
+          "n": 1394,
+          "forecast": 0.682,
+          "actual": 0.722
         },
         {
           "from": 1,
-          "n": 567,
-          "forecast": 1.4,
-          "actual": 1.515
+          "n": 1174,
+          "forecast": 1.428,
+          "actual": 1.646
         },
         {
           "from": 2,
-          "n": 664,
-          "forecast": 2.574,
-          "actual": 2.72
+          "n": 1314,
+          "forecast": 2.577,
+          "actual": 2.751
         },
         {
           "from": 3,
-          "n": 637,
-          "forecast": 3.403,
-          "actual": 3.491
+          "n": 1262,
+          "forecast": 3.402,
+          "actual": 3.375
         },
         {
           "from": 4,
-          "n": 152,
-          "forecast": 4.36,
-          "actual": 4.421
+          "n": 313,
+          "forecast": 4.38,
+          "actual": 4.399
         },
         {
           "from": 5,
-          "n": 31,
-          "forecast": 5.416,
-          "actual": 3.839
+          "n": 55,
+          "forecast": 5.373,
+          "actual": 4.218
         }
       ],
       "minutes": {
-        "n": 2812,
-        "brierStart": 0.126,
+        "n": 5529,
+        "brierStart": 0.137,
         "brierStartBase": 0.248,
-        "brier60": 0.134,
+        "brier60": 0.145,
         "brier60Base": 0.25,
-        "mae": 20.111
+        "mae": 20.876
       },
       "squads": 60,
       "managers": [
         {
           "id": "hold",
           "label": "Never transfer",
-          "perGw": 49.014,
+          "perGw": 48.113,
           "vsHold": 0,
           "moves": 0,
           "holdCorrect": null,
@@ -290,43 +124,43 @@
         {
           "id": "bought",
           "label": "Most-bought player",
-          "perGw": 54.045,
-          "vsHold": 5.031,
-          "moves": 6.833,
+          "perGw": 53.424,
+          "vsHold": 5.311,
+          "moves": 13.683,
           "holdCorrect": null,
           "holds": 0
         },
         {
           "id": "last5",
           "label": "Last-five average",
-          "perGw": 48.948,
-          "vsHold": -0.067,
-          "moves": 7,
+          "perGw": 47.414,
+          "vsHold": -0.699,
+          "moves": 14,
           "holdCorrect": 0,
           "holds": 0
         },
         {
           "id": "form",
           "label": "FPL-style form (rebuilt)",
-          "perGw": 50.586,
-          "vsHold": 1.571,
-          "moves": 7,
+          "perGw": 50.314,
+          "vsHold": 2.201,
+          "moves": 14,
           "holdCorrect": 0,
           "holds": 0
         },
         {
           "id": "fplz",
           "label": "FPL Z model",
-          "perGw": 52.898,
-          "vsHold": 3.883,
-          "moves": 7,
-          "holdCorrect": 0,
-          "holds": 0
+          "perGw": 54.476,
+          "vsHold": 6.363,
+          "moves": 13.917,
+          "holdCorrect": 0.6,
+          "holds": 5
         }
       ],
       "managerGapVsForm": {
-        "mean": 2.312,
-        "spread": 4.454
+        "mean": 4.162,
+        "spread": 2.968
       }
     }
   ]
