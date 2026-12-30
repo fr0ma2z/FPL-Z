@@ -1,47 +1,65 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { flagged, Door, int, money, pct, pt, Run, Seg, Table, Who } from "./bits";
+import { fresh, type Manager, type Move } from "@/lib/decision";
 import { xpOver } from "@/lib/stats";
-import { POSITIONS, POS_NAME, type Player } from "@/lib/types";
+import { POSITIONS, POS_NAME, type Player, type Snapshot } from "@/lib/types";
 import { span, type Totals } from "@/lib/window";
-import { useApp } from "./state";
+import { Bones, flagged, fold, int, money, Row, Seg } from "./bits";
+import { nav, shut } from "./nav";
+import { Act, Icon, Screen, Sheet, Title } from "./shell";
+import { FILTER, useApp } from "./state";
+import { useAnswer } from "./work";
 
-export const fold = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ø/gi, "o").replace(/ß/g, "ss").toLowerCase();
-/** What a list can be ranked by. "next" looks ahead, "past" adds up finished gameweeks, "now" has no period. */
-const MEASURES: { key: string; label: string; kind: "next" | "past" | "now"; dp: number; col?: keyof Totals; get?: (p: Player) => number | null; show?: (v: number) => string }[] = [
-  { key: "xp", label: "Expected points", kind: "next", dp: 1 }, { key: "pts", label: "Points", kind: "past", dp: 0, col: "pts" }, { key: "xgi", label: "xGI (xG + xA)", kind: "past", dp: 2, col: "xgi" }, { key: "xg", label: "xG", kind: "past", dp: 2, col: "xg" }, { key: "xa", label: "xA", kind: "past", dp: 2, col: "xa" }, { key: "xgc", label: "xGA", kind: "past", dp: 2, col: "xgc" }, { key: "g", label: "Goals", kind: "past", dp: 0, col: "g" }, { key: "a", label: "Assists", kind: "past", dp: 0, col: "a" }, { key: "cs", label: "Clean sheets", kind: "past", dp: 0, col: "cs" }, { key: "dc", label: "Defensive contributions", kind: "past", dp: 0, col: "dc" }, { key: "bonus", label: "Bonus", kind: "past", dp: 0, col: "bonus" }, { key: "min", label: "Minutes", kind: "past", dp: 0, col: "min" }, { key: "saves", label: "Saves", kind: "past", dp: 0, col: "saves" },
+/** What the list can be ranked by. "next" looks ahead, "past" adds up finished gameweeks, "now" has no period. */
+interface Measure { key: string; label: string; kind: "next" | "past" | "now"; dp: number; col?: keyof Totals; get?: (p: Player) => number | null; show?: (v: number) => string }
+const past = (key: keyof Totals, label: string, dp = 0): Measure => ({ key, label, kind: "past", dp, col: key });
+const MEASURES: Measure[] = [
+  { key: "xp", label: "Points expected", kind: "next", dp: 1 }, past("pts", "Points"), past("xgi", "xG + xA", 2), past("xg", "xG", 2), past("xa", "xA", 2), past("xgc", "xGA", 2), past("g", "Goals"), past("a", "Assists"), past("cs", "Clean sheets"), past("dc", "Def. contributions"), past("saves", "Saves"), past("bonus", "Bonus"), past("min", "Minutes"),
   { key: "owned", label: "Owned by", kind: "now", dp: 1, get: (p) => p.owned, show: (v) => `${v.toFixed(1)}%` }, { key: "cost", label: "Price", kind: "now", dp: 1, get: (p) => p.cost, show: money },
 ];
 export type Win = { gws: number[]; players: Record<number, Totals> };
+/** Totals for every player over the last n finished gameweeks. */
 export function useWindow(n: number, on = true) {
   const { mode, s } = useApp(), k = `${mode}:${s.asOf}:${n}`, [w, setW] = useState<{ k: string; d: Win | null } | null>(null);
   useEffect(() => { if (!on) return; let live = true; fetch(`/api/window?last=${n}&mode=${mode}`).then((r) => { if (!r.ok) throw new Error(); return r.json(); }).then((d) => { if (live) setW({ k, d }); }, () => { if (live) setW({ k, d: null }); }); return () => { live = false; }; }, [k, n, mode, on]);
   return w?.k === k ? { ready: true, data: w.d } : { ready: false, data: null };
 }
-export function Players() {
-  const { s, club, m, player } = useApp(), gws = s.forecast.gws;
-  const [q, setQ] = useState(""), [pos, setPos] = useState(0), [key, setKey] = useState("xp"), [ahead, setAhead] = useState(5), [back, setBack] = useState(5), [team, setTeam] = useState(0), [max, setMax] = useState(0), [who, setWho] = useState("all"), [n, setN] = useState(30), [cmp, setCmp] = useState<number[]>([]);
-  const M = MEASURES.find((x) => x.key === key)!, w = useWindow(back, M.kind === "past"), wait = M.kind === "past" && !w.ready;
-  const val = (p: Player) => (M.kind === "next" ? xpOver(s, p.id, ahead) : M.kind === "now" ? M.get!(p) : w.data ? w.data.players[p.id]?.[M.col!] ?? 0 : null), text = (v: number | null) => (v == null ? "–" : M.show ? M.show(v) : v.toLocaleString("en-GB", { minimumFractionDigits: M.dp, maximumFractionDigits: M.dp }));
-  const rows = useMemo(() => { const f = fold(q.trim()), mine = new Set(m.squad.map((o) => o.id)); return s.players.filter((p) => (!f || fold(`${p.name} ${p.full ?? ""} ${club(p.team).name} ${club(p.team).short}`).includes(f)) && (!pos || p.pos === pos) && (!team || p.team === team) && (!max || p.cost <= max * 10) && (who === "all" || (who === "mine" ? mine.has(p.id) : !flagged(p)))).sort((a, b) => (val(b) ?? -1) - (val(a) ?? -1) || a.id - b.id); }, [s, q, pos, team, max, who, key, ahead, w.data, m.squad]); // eslint-disable-line react-hooks/exhaustive-deps -- val reads only these
-  const period = M.kind === "next" ? span(gws.slice(0, ahead)) : M.kind === "now" ? "Today" : wait ? "Loading" : w.data ? `${span(w.data.gws)}${back ? "" : ", season so far"}` : "Not available";
-  const clear = () => { setQ(""); setPos(0); setTeam(0); setMax(0); setWho("all"); }, used = Number(!!team) + Number(!!max) + Number(who !== "all");
-  return <><div className="head"><div><h1>Check your player</h1></div></div>
-    <label><span className="sr">Search for a player or club</span><input className="search" type="search" value={q} onChange={(e) => { setQ(e.target.value); setN(30); }} placeholder="Search any player or club" autoComplete="off" /></label>
-    <Seg label="Position" value={pos} options={[[0, "All"], ...POSITIONS.map((p) => [p, POS_NAME[p]] as [number, string])]} onChange={setPos} />
-    <div className="pair"><label>Rank by<select value={key} onChange={(e) => setKey(e.target.value)}>{MEASURES.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}</select></label>
-      {M.kind === "next" ? <label>Period<select value={ahead} onChange={(e) => setAhead(Number(e.target.value))}>{[1, 3, 5].map((x) => <option key={x} value={x}>Next {x} {x === 1 ? "GW" : "GWs"}</option>)}</select></label> : M.kind === "past" ? <label>Period<select value={back} onChange={(e) => setBack(Number(e.target.value))}>{[3, 5, 10].map((x) => <option key={x} value={x}>Last {x} GWs</option>)}<option value={0}>Season</option></select></label> : <span />}</div>
-    <details className="more"><summary>Filters{used ? ` (${used})` : ""}</summary><div className="pair"><label>Club<select value={team} onChange={(e) => setTeam(Number(e.target.value))}><option value={0}>All clubs</option>{s.clubs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label>Players<select value={who} onChange={(e) => setWho(e.target.value)}><option value="all">Everyone</option><option value="mine">My players</option><option value="fit">Not flagged</option></select></label><label>Highest price<select value={max} onChange={(e) => setMax(Number(e.target.value))}><option value={0}>Any</option>{[4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 9, 10, 12].map((x) => <option key={x} value={x}>£{x.toFixed(1)}m</option>)}</select></label></div></details>
-    <section aria-label="Players" className="stack"><div className="list-head"><span>{int(rows.length)} players</span><span className="right"><b>{M.label}</b><span>{period}</span></span></div>
-      {M.kind === "past" && w.ready && !w.data ? <p className="note err">These figures could not be loaded. Try another period.</p> : wait ? <div className="skeleton" role="status"><span className="sr">Loading figures</span></div> : rows.length ? <ul className="people">{rows.slice(0, n).map((p) => <li key={p.id}><Who id={p.id} sub={<>{club(p.team).short} {POS_NAME[p.pos]}, {money(p.cost)}<Run team={p.team} gws={gws.slice(0, 3)} /></>} /><b className="num big-num">{text(val(p))}</b><button type="button" className="add" aria-pressed={cmp.includes(p.id)} aria-label={`Compare ${p.name}`} disabled={!cmp.includes(p.id) && cmp.length >= 3} onClick={() => setCmp((x) => (x.includes(p.id) ? x.filter((i) => i !== p.id) : [...x, p.id]))}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={cmp.includes(p.id) ? "m6 12.500 4 4 8-9" : "M12 6v12M6 12h12"} /></svg></button></li>)}</ul> : <div className="panel"><p>No player matches.</p><div><button type="button" onClick={clear}>Clear filters</button></div></div>}
-      {rows.length > n && !wait && <div><button type="button" onClick={() => setN(n + 50)}>Show 50 more</button></div>}</section>
-    {cmp.length > 0 && <Compare ids={cmp} clear={() => setCmp([])} names={cmp.map((i) => player(i)!.name).join(", ")} />}
-    <Door to="stats" title="Every FPL stat" sub="All figures in one table, with a download" /></>;
+function usePeople() {
+  const { s, m, club, filter: f } = useApp(), M = MEASURES.find((x) => x.key === f.key)!, w = useWindow(f.back, M.kind === "past"), wait = M.kind === "past" && !w.ready;
+  const value = (p: Player) => (M.kind === "next" ? xpOver(s, p.id, f.ahead) : M.kind === "now" ? M.get!(p) : w.data ? w.data.players[p.id]?.[M.col!] ?? 0 : null), text = (v: number | null) => (v == null ? "–" : M.show ? M.show(v) : v.toLocaleString("en-GB", { minimumFractionDigits: M.dp, maximumFractionDigits: M.dp }));
+  const rows = useMemo(() => {
+    const q = fold(f.q.trim()), mine = new Set(m.squad.map((o) => o.id)), hit = (p: Player) => { if (!q) return 0; const n = fold(p.name); if (n.startsWith(q)) return 1; return fold(`${p.name} ${p.full ?? ""} ${club(p.team).name} ${club(p.team).short}`).includes(q) ? 2 : -1; };
+    return s.players.flatMap((p) => { const h = hit(p); return h < 0 || (f.pos && p.pos !== f.pos) || (f.team && p.team !== f.team) || (f.max && p.cost > f.max * 10) || (f.who === "mine" && !mine.has(p.id)) || (f.who === "watch" && !m.watch.includes(p.id)) || (f.who === "fit" && flagged(p)) ? [] : [{ p, h, v: value(p) }]; }).sort((a, b) => a.h - b.h || (b.v ?? -1) - (a.v ?? -1) || a.p.id - b.p.id);
+  }, [s, f, w.data, m.squad, m.watch]); // eslint-disable-line react-hooks/exhaustive-deps -- value reads only these
+  const period = M.kind === "next" ? (f.ahead === 1 ? "next gameweek" : `next ${f.ahead} gameweeks`) : M.kind === "now" ? "today" : !w.data ? "" : f.back ? `last ${f.back} gameweeks` : "season so far", full = M.kind === "next" ? span(s.forecast.gws.slice(0, f.ahead)) : w.data && M.kind === "past" ? span(w.data.gws) : "";
+  return { rows, M, wait, failed: M.kind === "past" && w.ready && !w.data, text, period, full };
 }
-/** Up to three players side by side. The bar waits at the thumb until two are picked. */
-function Compare({ ids, clear, names }: { ids: number[]; clear: () => void; names: string }) {
-  const { s, player } = useApp(), [open, setOpen] = useState(false), ps = ids.map((i) => player(i)!), w = useWindow(5, open), t = (p: Player) => w.data?.players[p.id];
-  const g = s.forecast.gws, next = `GW${g[0]} to ${g[g.length - 1]}`, rows: [string, (p: Player) => number | null | undefined, (v: number) => string, 1 | -1 | 0][] = [["Price", (p) => p.cost, money, 0], [`Expected points, GW${s.forecast.gws[0]}`, (p) => xpOver(s, p.id, 1), pt, 1], [`Expected points, ${next}`, (p) => xpOver(s, p.id, 5), pt, 1], ["Chance of starting", (p) => s.forecast.players[p.id].gws[s.forecast.gws[0]].pStart, pct, 1], ["Points, last 5", (p) => t(p)?.pts, String, 1], ["xG, last 5", (p) => t(p)?.xg, (v) => v.toFixed(2), 1], ["xA, last 5", (p) => t(p)?.xa, (v) => v.toFixed(2), 1], ["Minutes, last 5", (p) => t(p)?.min, String, 1], ["Points, season", (p) => p.points, String, 1], ["xGI, season", (p) => p.xgi, (v) => v.toFixed(2), 1], ["Owned by", (p) => p.owned, (v) => `${v}%`, 0]];
-  return <>{open && ids.length > 1 && <section className="stack compare" aria-label="Comparison"><h2>Compare</h2><Table label="Player comparison" head={<><th scope="col"><span className="sr">Measure</span></th>{ps.map((p) => <th scope="col" key={p.id}>{p.name}</th>)}</>}>{rows.map(([k, g, f, better]) => { const v = ps.map(g), best = better && v.every((x) => x != null) ? Math.max(...(v as number[])) : null; return <tr key={k}><th scope="row">{k}</th>{v.map((x, i) => <td key={ps[i].id} className={x === best ? "win" : undefined}>{x == null ? "–" : f(x)}</td>)}</tr>; })}<tr><th scope="row">Next 3 fixtures</th>{ps.map((p) => <td key={p.id}><Run team={p.team} gws={s.forecast.gws.slice(0, 3)} /></td>)}</tr></Table></section>}
-    <div className="cta tray"><span>{names}</span><button type="button" className="quiet" onClick={() => { setOpen(false); clear(); }}>{open ? "Close" : "Clear"}</button>{!open && <button type="button" className="primary" disabled={ids.length < 2} onClick={() => { setOpen(true); requestAnimationFrame(() => document.querySelector("[aria-label=Comparison]")?.scrollIntoView({ block: "center" })); }}>{ids.length < 2 ? "Pick one more" : "Compare"}</button>}</div></>;
+/** The swap that adds the most from the players on the list. The app's own suggestion comes first whenever it is on it, so the two never disagree. */
+function bestSwap(s: Snapshot, m: Manager, pool: Player[], weeks: number, top: Move | null): Move | null {
+  if (m.squad.length !== 15) return null; if (top && pool.some((p) => p.id === top.in)) return top;
+  const by = new Map(s.players.map((p) => [p.id, p])), own = m.squad.flatMap((o) => { const p = by.get(o.id); return p ? [{ o, p }] : []; }), had = new Set(m.squad.map((o) => o.id)), last = fresh(s, m, s.forecast.gws[0]), sum = (id: number) => xpOver(s, id, weeks) ?? 0; let best: Move | null = null, most = 0;
+  for (const p of pool) if (p.eligible && !had.has(p.id) && !flagged(p) && !m.excludes.includes(p.id) && !last.sold.has(p.id)) for (const { o, p: x } of own) {
+    if (x.pos !== p.pos || p.cost > o.sell + m.bank || m.locks.includes(o.id) || last.bought.has(o.id) || own.filter((y) => y.p.team === p.team && y.p.id !== x.id).length >= s.rules.clubLimit) continue;
+    const gain = sum(p.id) - sum(x.id); if (gain > most) { most = gain; best = { out: x.id, in: p.id }; }
+  }
+  return best;
+}
+export function Players() {
+  const { s, m, player, club, filter: f, setFilter } = useApp(), { rows, M, wait, failed, text, period, full } = usePeople(), [n, setN] = useState(30), mine = new Set(m.squad.map((o) => o.id)), used = Number(f.team > 0) + Number(f.max > 0) + Number(f.who !== "all");
+  const q = f.q.trim(), a = useAnswer(), top = a.state === "ready" ? (a.r.advice.top?.move ?? null) : null, swap = q || f.key !== "xp" ? null : bestSwap(s, m, rows.map((x) => x.p), f.ahead, top), pick = q ? rows[0]?.p : swap ? player(swap.in) : rows.find((x) => !mine.has(x.p.id) && !flagged(x.p))?.p, open = () => pick && nav({ player: pick.id });
+  const act = pick ? <Act onClick={open} sub={q ? "Open the full profile" : swap ? `Best swap for ${player(swap.out).name}` : "First on this list"}>{pick.name}</Act> : <Act mid onClick={() => setFilter({ ...FILTER, key: f.key })}>Show all players</Act>;
+  return <Screen title="Players" act={act} tools={<button type="button" className="round press" aria-label="Rank and filter" onClick={() => nav({ sheet: "filter" })}><Icon name="sort" />{used > 0 && <em>{used}</em>}</button>} hero={<form role="search" onSubmit={(e) => { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur(); if (q) open(); }}><label className="field"><Icon name="market" /><span className="sr">Check your player</span><input type="search" value={f.q} onChange={(e) => { setFilter({ q: e.target.value }); setN(30); }} placeholder="Check your player" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="go" />{f.q && <button type="button" aria-label="Clear search" onClick={() => setFilter({ q: "" })}><Icon name="x" /></button>}</label></form>}>
+    <div style={{ padding: "12px 0 2px" }}><Seg label="Position" value={f.pos} options={[[0, "All"], ...POSITIONS.map((p) => [p, POS_NAME[p]] as [typeof p, string])]} onChange={(pos) => { setFilter({ pos: pos as typeof f.pos }); setN(30); }} /></div>
+    <button type="button" className="learned" onClick={() => nav({ sheet: "filter" })}><b>{M.label}</b><span title={full}><span className="sr">, </span>{period ? period[0].toUpperCase() + period.slice(1) : "Loading"}<Icon name="go" /><span className="sr">Change</span></span></button>
+    {failed ? <p className="note" style={{ marginTop: 14 }}>These figures did not load. Choose another period, or try again in a minute.</p> : wait ? <Bones n={8} label="Loading figures" /> : rows.length ? <ul className="people">{rows.slice(0, n).map(({ p, v }) => <li key={p.id}><Row id={p.id} className="tall" marks={mine.has(p.id) ? <span className="yours">Yours</span> : null} sub={`${club(p.team).name}, ${money(p.cost)}`}><b className="num">{text(v)}</b></Row></li>)}</ul> : <p className="two" style={{ paddingTop: 18 }}>No player found.</p>}
+    {rows.length > n && !wait && <button type="button" className="quiet" onClick={() => setN(n + 50)}>Show 50 more of {int(rows.length)}</button>}</Screen>;
+}
+/** Rank, period and filters, all in one place. */
+export function FilterSheet() {
+  const { s, m, filter: f, setFilter } = useApp(), { rows, M, full } = usePeople(), pill = (on: boolean, text: string, set: () => void, off = false) => <button type="button" className="pill" key={text} aria-pressed={on} disabled={off} onClick={set}>{text}</button>;
+  return <Sheet tall cap={<><Title>Rank and filter</Title><p className="two">{full || "Figures as of today"}</p></>} act={<><Act mid onClick={() => shut("sheet")}>Show {int(rows.length)} players</Act><button type="button" className="quiet" onClick={() => setFilter(FILTER)}>Reset</button></>}>
+    <h2>Rank by</h2><div className="pills">{MEASURES.map((x) => pill(x.key === f.key, x.label, () => setFilter({ key: x.key })))}</div>
+    {M.kind !== "now" && <><h2>Period</h2><div className="pills">{M.kind === "next" ? [1, 3, 5].map((x) => pill(f.ahead === x, x === 1 ? "Next gameweek" : `Next ${x}`, () => setFilter({ ahead: x }))) : [3, 5, 10, 0].map((x) => pill(f.back === x, x ? `Last ${x}` : "Season so far", () => setFilter({ back: x })))}</div></>}
+    <h2>Players</h2><div className="pills">{([["all", "Everyone"], ["mine", "My players"], ["watch", "Watching"], ["fit", "Fit to play"]] as const).map(([k, t]) => pill(f.who === k, t, () => setFilter({ who: k }), (k === "watch" && !m.watch.length) || (k === "mine" && !m.squad.length)))}</div>
+    <div className="form"><label>Club<select className="box" value={f.team} onChange={(e) => setFilter({ team: Number(e.target.value) })}><option value={0}>All clubs</option>{s.clubs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label>Highest price<select className="box" value={f.max} onChange={(e) => setFilter({ max: Number(e.target.value) })}><option value={0}>Any</option>{[4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 9, 10, 12].map((x) => <option key={x} value={x}>£{x.toFixed(1)}m</option>)}</select></label></div></Sheet>;
 }

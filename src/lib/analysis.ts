@@ -6,6 +6,7 @@ export interface Rated { id: number; xp: number; rank: number; of: number; why: 
 export interface Run { club: number; difficulty: number; games: number; owned: number[] }
 export interface Analysis { strong: Rated[]; weak: Rated[]; easy: Run[]; hard: Run[]; full: Run[]; nextChips: number | null }
 const PLURAL = { 1: "goalkeepers", 2: "defenders", 3: "midfielders", 4: "forwards" };
+const nth = (n: number) => `${n}${n % 100 > 10 && n % 100 < 14 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;
 /** A regular is a player the model gives at least an even chance of starting. Ranks compare only regulars in the same position. */
 const REGULAR = 0.5, STRONG = 0.15, WEAK = 0.5, SHAKY = 0.75;
 
@@ -18,8 +19,8 @@ export function analyse(s: Snapshot, m: Manager): Analysis {
     const l = pool[p.pos], rank = l.filter((x) => x > xp(p)).length + 1, of = Math.max(l.length, rank), notes: string[] = [];
     const flag = p.status !== "a" || (p.chance != null && p.chance < 100);
     if (flag) notes.push(p.news || "Flagged by FPL.");
-    if (!flag && start(p) < SHAKY) notes.push(`${Math.round(start(p) * 100)}% chance of starting.`);
-        return { p, flag, shaky: start(p) < SHAKY, share: rank / of, r: { id: p.id, xp: xp(p), rank, of, why: [`${rank} of ${of} ${PLURAL[p.pos]}.`, ...notes].join(" ") } };
+    if (!flag && start(p) < SHAKY) notes.push(`${Math.round(start(p) * 100)}% chance of starting`);
+    return { p, flag, shaky: start(p) < SHAKY, share: rank / of, r: { id: p.id, xp: xp(p), rank, of, why: [rank === 1 ? `Best of ${of} ${PLURAL[p.pos]}` : `${nth(rank)} of ${of} ${PLURAL[p.pos]}`, ...notes].join(". ") } };
   }).sort((a, b) => a.share - b.share);
   const weak = rated.filter((x) => x.flag || x.shaky || x.share > WEAK), strong = rated.filter((x) => !weak.includes(x) && x.share <= STRONG);
   const runs: Run[] = [...new Set(own.map((p) => p.team))].map((club) => {

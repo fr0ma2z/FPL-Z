@@ -4,8 +4,12 @@ import { POSITIONS, type ChipName, type ChipWindow, type Player, type Rules, typ
 
 export type Source = "fplz" | "fpl";
 export interface Owned { id: number; /** Confirmed selling price, tenths. */ sell: number }
-export interface Picked { gw: number; captainX: number; lineup: Lineup }
-export interface Transfer { out: number; in: number; gw: number; time: string }
+/** `boost` is a Bench Boost week, when the bench scores too. */
+export interface Picked { gw: number; captainX: number; lineup: Lineup; boost?: boolean }
+/** Where the team stands in the whole game, as FPL last worked it out. */
+export interface Season { gw: number; points: number; rank: number | null }
+export interface Transfer { out: number; in: number; gw: number; time: string; /** Set when the person added it by hand: how things stood before, for undo. */ was?: Before }
+export interface Before { squad: Owned[]; bank: number; free: number; made: number; locks: number[]; recent?: Transfer[]; set?: Manager["set"] }
 export interface Manager {
   squad: Owned[]; bank: number; free: number;
   /** Transfers already confirmed this gameweek. Points already spent on them never count against a new move. */
@@ -16,6 +20,9 @@ export interface Manager {
   picked?: Picked;
   /** This season's public transfers, newest first. */
   recent?: Transfer[];
+  /** The team the person says they have now set in FPL for a coming gameweek. FPL keeps it private until the deadline. */
+  set?: { gw: number; lineup: Lineup; /** The decision saved with it. */ log?: string; before?: Before };
+  season?: Season;
 }
 export type Points = (id: number, gw: number) => number | null;
 
@@ -71,7 +78,7 @@ export function fresh(s: Snapshot, m: Manager, gw: number): { bought: Set<number
 export const buyable = (p: Player) => p.eligible && p.status === "a" && (p.chance == null || p.chance >= 100);
 
 /** Every legal single transfer, exhaustively, against holding. */
-export function singles(s: Snapshot, m: Manager, source: Source, gws: number[], opts: { includeDoubtful?: boolean; includeFresh?: boolean } = {}): { hold: Plan; options: Option[]; unscored: number[] } {
+export function singles(s: Snapshot, m: Manager, source: Source, gws: number[], opts: { includeDoubtful?: boolean; includeFresh?: boolean; /** Swaps to look at. All of them when left out. */ only?: (out: number, into: number) => boolean } = {}): { hold: Plan; options: Option[]; unscored: number[] } {
   const players = new Map(s.players.map((p) => [p.id, p])), errors = checkManager(m, players, s.rules);
   if (errors.length) throw new Error(errors[0]);
   const pts = pointsFrom(s, source), ids = m.squad.map((o) => o.id);
@@ -84,7 +91,7 @@ export function singles(s: Snapshot, m: Manager, source: Source, gws: number[], 
   for (const o of m.squad) {
     if (m.locks.includes(o.id) || f?.bought.has(o.id)) continue; const po = players.get(o.id)!;
     for (const p of s.players) {
-      if (p.pos !== po.pos || ids.includes(p.id) || m.excludes.includes(p.id) || f?.sold.has(p.id) || p.cost > o.sell + m.bank) continue;
+      if (p.pos !== po.pos || ids.includes(p.id) || m.excludes.includes(p.id) || f?.sold.has(p.id) || p.cost > o.sell + m.bank || opts.only?.(o.id, p.id) === false) continue;
       if (!(opts.includeDoubtful ? p.eligible : buyable(p))) continue;
       if ((counts.get(p.team) ?? 0) - (po.team === p.team ? 1 : 0) >= s.rules.clubLimit) continue;
       const next = planPoints(ids.map((i) => (i === o.id ? p.id : i)), gws, pts, players, s.rules); if (!next) continue;

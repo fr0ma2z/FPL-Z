@@ -138,6 +138,39 @@ Open: the app is not hosted, so it cannot be sold yet. In the past-season test, 
 - fpl-z.vercel.app runs the current main branch, and FPL answers its servers: live players, fixtures and a pasted team all load there.
 - The suggested team now has the suggested transfer already made. Before this, the app could tell a manager to sell a player and still place him on the bench of the team to copy. `answer()` is the only place that decides this, and two new tests cover it.
 
+## 30 December 2026, one action on each screen, and a forecast that checks itself
+
+The owner called the look and the way of working "catastrophic", could not see the 60/30/10 split anywhere, and asked for "Apple, very simple" and for an app that pulls data and learns by itself. They left the choice between three prototypes to us. We took the second, where the advice comes as steps.
+
+**Why the split could not be seen.** Gray `#404147` and blue `#054861` have the same lightness. Side by side they looked like one dark colour. They now never touch, and each has one job.
+
+**What changed**
+
+- Every screen was rebuilt: one gray area on top, a white list, one blue button. The suggestions are steps: transfer, captain, lineup, then the finished team.
+- After copying the team into FPL, the person taps "I made these changes". The squad, bank and free transfers move with it, the decision is saved and scored after the gameweek, and it can be undone. A transfer made without the app can be added by hand.
+- "Check your player" answers the question people open a player for: whether he is worth a transfer in their team, and for whom.
+- Points are live, with the captain and automatic substitutions counted.
+- One line on My team says how many matches the forecast has learned from and when it last looked at FPL. Behind it is a page that shows how far off the forecast was in every gameweek.
+- The app opens at once from its last copy and works without a connection. The heavy sums run beside the page.
+- A refresh reads 5 files from FPL. It used to read 19.
+
+**How close the forecast comes.** Every gameweek from 4 to 17 was replayed with only the matches before it. The forecast misses by 1.81 points a player on average. A player's recent average misses by 1.99, and the same model misses by 1.98 if it stops learning after Gameweek 3. The replay does not know who was injured, because FPL does not publish old flags, so a forecast made with today's news should do a little better.
+
+**Checked**
+
+- 120 unit tests and 41 browser tests on desktop and phone sizes, plus lint, types and build. One of the tests found that "Undo" did nothing once the app had been closed and opened again. Fixed.
+- Every screen at seven sizes, from 360 x 560 to 1440 x 900, with the owner's team. On a 390 x 664 phone the split is 55 to 66% white, 24 to 34% gray and 9 to 12% blue on every full screen. Sheets that leave the page behind them visible have more gray.
+- Accessibility: no findings from axe on 18 screens.
+- Speed on a phone slowed down six times with a slow connection: 4.0 seconds for the first visit, 1.1 seconds to the team after that. The slowest tap took 0.26 seconds to answer.
+
+**Not checked:** a real phone, and Safari. Both need the owner.
+
+**Modern Web Guidance.** Guides that shaped the code:
+
+- `dialog`: every layer is a native modal, so the browser handles focus, and the back gesture closes one layer at a time ("DON'T add `role="dialog"`, `aria-modal`, a manual focus trap or `inert` toggling to a native modal").
+- `form-factor-adaptation`: controls are at least 44 pixels on touch screens, and wide tables scroll inside their own named area ("Make that container keyboard-scrollable with `tabindex="0"`, and give it `role="region"` and an accessible name").
+- `break-up-long-tasks`: the simulations blocked taps, so they moved to a worker, which goes further than the guide's advice to pause a long loop ("Heavy computations or long loops can block the main thread").
+
 ## 30 December 2026, how accurate the forecasts are and how accurate they can be
 
 The owner asked for proof that the model learns correctly, whether the error can reach 1.5, and for a simulation of the next five gameweeks. The scripts are in `scripts/proof/`. No request was made to FPL: Gameweeks 11 to 17 come from the public FPL-Core-Insights archive, and season totals built from it match the app's FPL figures exactly for 478 players.

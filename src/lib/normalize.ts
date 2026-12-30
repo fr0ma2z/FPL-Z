@@ -1,10 +1,11 @@
 import type { z } from "zod";
 import type { Bootstrap, Fixtures, History, Live } from "./fpl-schema";
 import { clubStats } from "./clubstats";
-import { forecast } from "./model";
+import { learn, memory } from "./learn";
+import { forecast, params, type Params } from "./model";
 import { EXTRA_KEYS } from "./stats";
 import { DEFAULT_RULES, DEFAULT_SCORING, nextFree } from "./rules";
-import type { ChipName, ChipWindow, Fixture, HistRow, Player, Pos, Rules, Scoring, Snapshot, SourceState } from "./types";
+import type { ChipName, ChipWindow, Fixture, HistRow, Learned, Player, Pos, Rules, Scoring, Snapshot, SourceState } from "./types";
 
 type B = z.infer<typeof Bootstrap>;
 const POS: Pos[] = [1, 2, 3, 4], KEY: Record<Pos, string> = { 1: "GKP", 2: "DEF", 3: "MID", 4: "FWD" };
@@ -31,6 +32,11 @@ export const toPlayers = (b: B): Player[] => b.elements.filter((e) => POS.includ
 }));
 
 export type HistoryMap = Map<number, HistRow[]>;
+/** The gameweek being played, once at least one of its matches is over. */
+export function underway(events: Snapshot["events"], fixtures: Fixture[]): Learned["now"] {
+  const e = events.find((x) => x.isCurrent && !x.finished), f = fixtures.filter((x) => x.gw === e?.id), done = f.filter((x) => x.finished).length;
+  return e && done ? { gw: e.id, done, of: f.length } : null;
+}
 export function toHistory(weeks: { gw: number; live: z.infer<typeof Live> }[], players: Player[], fixtures: Fixture[]): HistoryMap {
   const out: HistoryMap = new Map(), team = new Map(players.map((p) => [p.id, p.team])), byId = new Map(fixtures.map((f) => [f.id, f]));
   for (const { gw, live } of [...weeks].sort((a, b) => a.gw - b.gw)) { const open = fixtures.some((f) => f.gw === gw && !f.finished); for (const e of live.elements) {
@@ -49,13 +55,15 @@ export function toHistory(weeks: { gw: number; live: z.infer<typeof Live> }[], p
 const CHIPS: ChipName[] = ["wildcard", "freehit", "bboost", "3xc"];
 export function toChips(b: B): ChipWindow[] { return b.chips.filter((c) => CHIPS.includes(c.name as ChipName)).map((c) => ({ id: c.id, name: c.name as ChipName, start: c.start_event, stop: c.stop_event })); }
 
-export function buildSnapshot(a: { mode: "live" | "demo"; season: string; now: number; sources: SourceState[]; events: Snapshot["events"]; rules: Rules; chips: ChipWindow[]; clubs: Snapshot["clubs"]; players: Player[]; fixtures: Fixture[]; history: HistoryMap; horizon?: number }): Snapshot {
+export function buildSnapshot(a: { mode: "live" | "demo"; season: string; now: number; sources: SourceState[]; events: Snapshot["events"]; rules: Rules; chips: ChipWindow[]; clubs: Snapshot["clubs"]; players: Player[]; fixtures: Fixture[]; history: HistoryMap; horizon?: number; settings?: Params }): Snapshot {
   const next = a.events.find((e) => e.isNext) ?? null, passed = !!next?.deadline && a.now >= Date.parse(next.deadline);
   const gws = next ? a.events.filter((e) => e.id >= next.id).slice(0, a.horizon ?? 5).map((e) => e.id) : [];
-  const f = gws.length ? forecast({ players: a.players, history: a.history, fixtures: a.fixtures, gws, deadlines: Object.fromEntries(a.events.map((e) => [e.id, e.deadline])), rules: a.rules }) : { version: "none", gws: [], players: {}, matches: {}, trainedOnGws: 0 };
+  const P = a.settings ?? (a.mode === "live" && next ? learn(params, memory, a.players, a.history, a.fixtures, next.id) : params);
+  const f = gws.length ? forecast({ players: a.players, history: a.history, fixtures: a.fixtures, gws, deadlines: Object.fromEntries(a.events.map((e) => [e.id, e.deadline])), rules: a.rules }, P) : { version: "none", gws: [], players: {}, matches: {}, trainedOnGws: 0 };
   // Four decimals are plenty for display and halve the download.
   const slim = JSON.parse(JSON.stringify(f, (_, v) => (typeof v === "number" ? Math.round(v * 1e4) / 1e4 : v)));
-  return { mode: a.mode, season: a.season, asOf: new Date(a.now).toISOString(), sources: a.sources, events: a.events, currentGw: a.events.find((e) => e.isCurrent)?.id ?? null, nextGw: next?.id ?? null, deadline: next?.deadline ?? null, windowAmbiguous: passed, rules: a.rules, chips: a.chips, clubs: a.clubs, players: a.players, fixtures: a.fixtures, clubStats: clubStats(a.clubs, a.players, a.fixtures, a.history), forecast: slim };
+  return { mode: a.mode, season: a.season, asOf: new Date(a.now).toISOString(), sources: a.sources, events: a.events, currentGw: a.events.find((e) => e.isCurrent)?.id ?? null, nextGw: next?.id ?? null, deadline: next?.deadline ?? null, windowAmbiguous: passed, rules: a.rules, chips: a.chips, clubs: a.clubs, players: a.players, fixtures: a.fixtures, clubStats: clubStats(a.clubs, a.players, a.fixtures, a.history), forecast: slim,
+    learned: { matches: a.fixtures.filter((f) => f.finished).length, gws: a.events.filter((e) => e.finished).length, now: underway(a.events, a.fixtures), games: [...a.history.values()].reduce((n, r) => n + r.filter((x) => x.min > 0).length, 0), seasons: a.mode === "live" ? memory.seasons : [], before: a.mode === "live" ? memory.games : 0 } };
 }
 
 /** Free transfers for the next gameweek, rebuilt from public history. An estimate the manager must confirm. */

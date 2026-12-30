@@ -1,3 +1,5 @@
+import type { Picked } from "./decision";
+import { bestXi } from "./lineup";
 import { rng } from "./simulate";
 import { buildSnapshot, type HistoryMap } from "./normalize";
 import { DEFAULT_RULES, matchPoints } from "./rules";
@@ -49,6 +51,10 @@ export function demoData(now: number): { snapshot: Snapshot; history: HistoryMap
   const events = Array.from({ length: LAST }, (_, i) => ({ id: i + 1, name: `Gameweek ${i + 1}`, deadline: date(i + 1), isNext: i + 1 === NEXT, isCurrent: i + 1 === NEXT - 1, finished: i + 1 < NEXT, dataChecked: i + 1 < NEXT }));
   const snapshot = buildSnapshot({ mode: "demo", season: "Demo", now, sources: [{ name: "Invented demo data", retrievedAt: new Date(now).toISOString(), stale: false, error: null }], events, rules: DEFAULT_RULES, chips: (["wildcard", "freehit", "bboost", "3xc"] as const).flatMap((name, i) => [{ id: i * 2 + 1, name, start: name === "wildcard" || name === "freehit" ? 2 : 1, stop: 15 }, { id: i * 2 + 2, name, start: 16, stop: LAST }]), clubs, players, fixtures, history });
   memo = { day, built: { snapshot, history } }; return memo.built;
+}
+/** Last week's invented picks: a normal eleven with the most expensive forward as captain. */
+export function demoPicked(s: Snapshot): Picked {
+  const by = new Map(s.players.map((p) => [p.id, p])), l = bestXi(demoSquad(s).map(({ id }) => ({ id, pos: by.get(id)!.pos, xp: by.get(id)!.cost })), s.rules); return { gw: s.currentGw!, captainX: 2, lineup: { ...l, score: 0, base: 0 } };
 }
 /** A legal invented squad with one deliberately weak starter, so the comparison has something to say. */
 export function demoSquad(s: Snapshot): { id: number; sell: number }[] {

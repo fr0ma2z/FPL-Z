@@ -4,6 +4,7 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { season, inputAt, type Season, type GwPlayer } from "./archive";
+import { learn, memory } from "../src/lib/learn";
 import { forecast, type Params } from "../src/lib/model";
 import CURRENT from "../src/lib/model-params.json" with { type: "json" };
 import { bestXi, realisedPoints } from "../src/lib/lineup";
@@ -29,7 +30,8 @@ function build(s: Season): Row[] {
   const out: Row[] = [];
   for (const gw of s.gws) {
     if (gw < 4) continue;
-    const f = forecast(inputAt(s, gw), P);
+    // The settings are learned again before every gameweek, exactly as the live app does it.
+    const seen = inputAt(s, gw), f = forecast(seen, learn(P, memory, seen.players, seen.history, seen.fixtures, gw));
     for (const p of s.at.get(gw)!.values()) {
       const q = f.players[p.id].gws[gw], h = s.history.get(p.id)!, games = h.find((r) => r.gw === gw)!.fixtures.length;
       const avg = (k: number, minGames: boolean) => { const past = h.filter((r) => r.gw < gw && r.gw >= gw - k && (!minGames || r.min > 0)); return games * past.reduce((a, r) => a + r.pts, 0) / Math.max(1, past.reduce((a, r) => a + r.fixtures.length, 0)); };
