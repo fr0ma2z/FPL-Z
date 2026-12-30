@@ -39,7 +39,7 @@ INJ = ["chance", "st"]; EXTRA = {"+ injury news": INJ, "+ injury, FPL estimate":
 seasons = {"A": ["2024-25", "2025-26", "2026-27"], "B": ["2024-25", "2025-26"]}[TEST]; d = pd.concat([load(s) for s in seasons]).reset_index(drop=True); last = seasons[-1]
 weeks = range(4, 18) if TEST == "A" else range(4, 39)
 if "o_own" not in d: EXTRA.pop("+ injury, bookmaker odds")
-elif TEST: d = d
+if os.environ.get("ONLY"): EXTRA = {k: v for k, v in EXTRA.items() if k == "+ injury news" or os.environ["ONLY"] in k}
 P = dict(objective="l2", learning_rate=.03, num_leaves=8, min_child_samples=150, feature_fraction=.6, bagging_fraction=.7, bagging_freq=1, lambda_l2=20, verbose=-1, num_threads=2)
 def run(cols):
     out = []
@@ -50,6 +50,8 @@ def run(cols):
     return pd.concat(out)
 te = d[(d.s == last) & d.gw.isin(weeks)]; y = te.pts; R = lambda p: np.sqrt(np.mean((p - y) ** 2)); A = lambda p: np.mean(np.abs(p - y))
 res = {"today's model": te.xp, "today's model with live injury flags": te.xpInj, "learner, same data": run(BASE)}
+if "o_own" in d:  # The odds put straight into the model's own formula, with no learner.
+    a = te.avail; res["today's model, goals from odds"] = te.xpInj + a * ((te.goals + te.assists + te.bonus / 2) * (te.o_own / te.own - 1) + te.cs * (np.exp(te.against - te.o_opp) - 1) + te.gc * (te.o_opp / te.against - 1)).fillna(0)
 for k, v in EXTRA.items(): res[k] = run(BASE + v)
 ref = res["+ injury news"]; print(f"### test {last} GW{weeks[0]}-{weeks[-1]}, n={len(te)}")
 for k, p in res.items():
