@@ -6,7 +6,7 @@ import { advise, blockers, CLEAR_EDGE, lineupChanges, settleLineup, squadLines }
 import { answer, swapIn } from "@/lib/answer";
 import { comparePlans, simulateGw } from "@/lib/simulate";
 import { demoData, demoSquad } from "@/lib/demo";
-import { chipsLeft, estimateFree, unscheduled, weekState } from "@/lib/normalize";
+import { chipsLeft, estimateFree, nextDouble, unscheduled, weekState } from "@/lib/normalize";
 import { availability, expectedFloor, poissonAtLeast, statedReturn } from "@/lib/model";
 import type { Player, Pos, Snapshot } from "@/lib/types";
 
@@ -67,7 +67,7 @@ describe("lineups after the whistle", () => {
 describe("model", () => {
   it("separates doubles, blanks, undated and unscheduled matches", () => {
     const f = s.fixtures; const dbl = s.clubs.find((c) => weekState(f, c.id, G + 1) === "double")!, blank = s.clubs.find((c) => weekState(f, c.id, G + 2) === "blank")!;
-    expect(dbl).toBeTruthy(); expect(s.clubs.some((c) => weekState(f, c.id, G + 4) === "undated")).toBe(true); expect(s.clubs.some((c) => unscheduled(f, c.id).length > 0)).toBe(true);
+    expect(dbl).toBeTruthy(); expect(nextDouble(s)).toBe(G + 1); expect(nextDouble({ ...s, fixtures: [] })).toBeNull(); expect(nextDouble({ ...s, nextGw: null })).toBeNull(); expect(s.clubs.some((c) => weekState(f, c.id, G + 4) === "undated")).toBe(true); expect(s.clubs.some((c) => unscheduled(f, c.id).length > 0)).toBe(true);
     const p = s.players.find((x) => x.team === dbl.id && x.status === "a" && (x.starts ?? 0) > 9)!, q = s.players.find((x) => x.team === blank.id)!;
     expect(s.forecast.players[p.id].gws[G + 1].xp).toBeGreaterThan(1.5 * s.forecast.players[p.id].gws[G].xp * 0.8); expect(s.forecast.players[p.id].gws[G + 1].fixtures).toBe(2); expect(s.forecast.players[q.id].gws[G + 2].xp).toBe(0);
   });
@@ -94,6 +94,10 @@ describe("planner and chips", () => {
     const c = chipOptions(s, m, three), by = new Map(s.players.map((p) => [p.id, p])); expect(c.filter((x) => x.chip === "3xc")).toHaveLength(3); expect(c.filter((x) => x.chip === "wildcard")).toHaveLength(1);
     for (const x of c) { expect(x.gain).toBeGreaterThanOrEqual(-1e-9); if (x.ids) expect(checkSquad(x.ids, by, s.rules)).toEqual([]); }
     expect(rebuild(s, m, [G]).bank).toBeGreaterThanOrEqual(0); expect(chipOptions(s, { ...m, chips: [] }, three)).toEqual([]);
+  });
+  it("plans the next set of chips from the gameweek it opens, also when this half's are gone", () => {
+    const opens = s.chips.find((c) => c.name === "3xc" && c.start > G)!.start, c = chipOptions(s, { ...m, chips: [] }, gws); expect(opens).toBeGreaterThan(G); expect(gws).toContain(opens);
+    expect(c.every((x) => x.gw >= opens && x.window.start === opens)).toBe(true); expect(c.filter((x) => x.chip === "3xc").map((x) => x.gw).sort((a, b) => a - b)).toEqual(gws.filter((g) => g >= opens)); expect(c.filter((x) => x.chip === "wildcard").map((x) => x.gw)).toEqual([opens]);
   });
   it("gives the same simulated answer for the same seed", () => { const h = singles(s, m, "fplz", [G]).hold.lineups, a = comparePlans(s.forecast, s.players, h, h, 0, s.rules, 200); expect(a.diff).toBe(0); expect(a.pSame).toBe(1); expect(comparePlans(s.forecast, s.players, h, h, 4, s.rules, 200).diff).toBe(-4); });
 });

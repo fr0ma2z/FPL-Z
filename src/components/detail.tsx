@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, ty
 import type { Body, ClubDetail, Detail, How, Rate, RateKey, Shot } from "@/lib/detail";
 import { density } from "@/lib/heat";
 import type { HistRow } from "@/lib/types";
-import { Bones, pct, plural, POSITION, Table, Trio } from "./bits";
+import { Bones, list, pct, plural, POSITION, Table, Trio } from "./bits";
 import { useApp } from "./state";
 
 type Loaded<T> = T | "failed" | null;
@@ -71,7 +71,7 @@ function Mine({ d, id, keys }: { d: Detail; id: number; keys: RateKey[] }) {
   const { player } = useApp(), ranked = keys.some((k) => d.rates[k]?.rank != null), who = POSITION[player(id).pos].toLowerCase();
   return <><p className="two small">{ranked ? `Against the ${d.of} ${who}s who have played 450 minutes or more. A full line is the best.` : "He needs 450 minutes this season before he can be ranked."}</p><Places of={d.of} rows={keys.map((k) => [RATE[k][0], d.rates[k], RATE[k][1]])} /></>;
 }
-export const Source = ({ weeks }: { weeks: [number, number] | null }) => <p className="two small">{weeks ? <>Shots, touches, duels and running come from <a className="ref" href="https://github.com/olbauday/FPL-Core-Insights" target="_blank" rel="noreferrer">FPL-Core-Insights</a>, GW{weeks[0]} to GW{weeks[1]}. The rest is from FPL.</> : "Shots, touches and duels did not load. These figures are from FPL."}</p>;
+export const Source = ({ d: { weeks, gaps } }: { d: Pick<Detail, "weeks" | "gaps"> }) => <p className="two small">{weeks ? <>Shots, touches, duels and running come from <a className="ref" href="https://github.com/olbauday/FPL-Core-Insights" target="_blank" rel="noreferrer">FPL-Core-Insights</a>, GW{weeks[0]} to GW{weeks[1]}.{gaps.length > 0 && ` ${list(gaps.map((g) => `GW${g}`))} did not load.`} The rest is from FPL.</> : "Shots, touches and duels did not load. These figures are from FPL."}</p>;
 
 export function Attack({ id, d }: { id: number; d: Loaded<Detail> }) {
   const { player, club } = useApp(), p = player(id); if (!d || d === "failed") return <Wait d={d} />;
@@ -81,7 +81,7 @@ export function Attack({ id, d }: { id: number; d: Loaded<Detail> }) {
     {d.shots.length > 0 && <><h2>How he shoots</h2><Ways shots={d.shots} label="How he shoots" /></>}
     {km && sprints && d.top && <><h2>Running</h2><Trio items={[["Top km/h", d.top.toFixed(1)], ["Km per 90", km.v.toFixed(1)], ["Sprints per 90", sprints.v.toFixed(0)]]} /></>}
     {d.shots.length > 0 && <details className="fold"><summary>Every shot</summary><div><Table label="Every shot" head={<><th scope="col">Shot</th>{["Result", "xG", "From", "With"].map((x) => <th scope="col" key={x}>{x}</th>)}</>}>{[...d.shots].reverse().map((x, i) => <tr key={i}><th scope="row"><span className="two">{x.gw}</span> {club(x.foe).short} {x.at}&apos;</th><td>{x.end === "goal" ? <b>Goal</b> : END[x.end]}</td><td>{x.xg.toFixed(2)}</td><td>{Math.round(x.deep)} m</td><td>{WITH[x.with]}</td></tr>)}</Table></div></details>}
-    <Source weeks={d.weeks} /></>;
+    <Source d={d} /></>;
 }
 /** One column a gameweek, dark when it reaches the number that earns points. */
 function Bars({ id, rows, need, get, pays, name }: { id: number; rows: HistRow[]; need: number; get: (r: HistRow) => number; pays: string; name: string }) {
@@ -100,5 +100,5 @@ export function Defence({ id, d, rows, wait }: { id: number; d: Loaded<Detail>; 
   return <>{!rows ? wait : keeper ? <Bars id={id} rows={rows} need={sc.savesPer} get={(r) => r.saves} name="Saves" pays={`Saves. Every ${sc.savesPer} earn 1 point.`} /> : <Bars id={id} rows={rows} need={sc.dcNeed[p.pos]} get={(r) => r.dc} name="Defensive contributions" pays={`Defensive contributions. ${sc.dcNeed[p.pos]} earn ${sc.dc[p.pos]} points.`} />}
     <h2>Per 90 minutes</h2>{x ? <Mine d={x} id={id} keys={keys} /> : <Wait d={d} />}
     {(x?.duels || x?.air || clean) && <dl className="pairs">{clean && <div><dt>Clean sheets</dt><dd>{p.cs}</dd></div>}{!keeper && x?.duels && <div><dt>Duels won</dt><dd>{share(x.duels)}</dd></div>}{!keeper && x?.air && <div><dt>Won in the air</dt><dd>{share(x.air)}</dd></div>}</dl>}
-    {x && <Source weeks={x.weeks} />}</>;
+    {x && <Source d={x} />}</>;
 }

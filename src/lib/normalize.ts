@@ -81,4 +81,6 @@ export function weekState(fixtures: Fixture[], team: number, gw: number): WeekSt
   const f = fixtures.filter((x) => x.gw === gw && (x.home === team || x.away === team));
   return f.length === 0 ? "blank" : f.length > 1 ? "double" : f[0].kickoff ? "single" : "undated";
 }
+/** The next gameweek in which some club plays twice, as the fixtures stand today. */
+export const nextDouble = (s: Pick<Snapshot, "clubs" | "events" | "fixtures" | "nextGw">): number | null => s.events.find((e) => s.nextGw != null && e.id >= s.nextGw && s.clubs.some((c) => weekState(s.fixtures, c.id, e.id) === "double"))?.id ?? null;
 export const unscheduled = (fixtures: Fixture[], team: number) => fixtures.filter((x) => x.gw == null && !x.finished && (x.home === team || x.away === team));

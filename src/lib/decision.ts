@@ -189,17 +189,17 @@ export function rebuild(s: Snapshot, m: Manager, gws: number[]): { ids: number[]
 }
 
 export interface ChipView { chip: ChipName; gw: number; gain: number; detail: string; window: ChipWindow; ids?: number[] }
-/** Expected gain from playing each remaining chip in each gameweek of the horizon, against holding the current 15. */
+/** Expected gain from each chip in each gameweek of the horizon, against holding the current 15. Chips still in hand count, and so does the next set from the gameweek it opens. */
 export function chipOptions(s: Snapshot, m: Manager, gws: number[]): ChipView[] {
   const players = new Map(s.players.map((p) => [p.id, p])), pts = pointsFrom(s, "fplz"), ids = m.squad.map((o) => o.id), out: ChipView[] = [];
   const name = (i: number) => players.get(i)!.name;
-  for (const chip of m.chips) for (const gw of gws) {
-    const window = s.chips.find((c) => c.name === chip && gw >= c.start && gw <= c.stop); if (!window) continue;
+  for (const window of s.chips.filter((w) => w.start > gws[0] || m.chips.includes(w.name))) for (const gw of gws.filter((g) => g >= window.start && g <= window.stop)) {
+    const chip = window.name;
     const l = bestXi(ids.map((id) => ({ id, pos: players.get(id)!.pos, xp: pts(id, gw) ?? 0 })), s.rules);
     if (chip === "3xc") out.push({ chip, gw, window, gain: pts(l.captain, gw) ?? 0, detail: `${name(l.captain)} counted three times` });
     if (chip === "bboost") out.push({ chip, gw, window, gain: l.bench.reduce((a, i) => a + (pts(i, gw) ?? 0), 0), detail: `Bench: ${l.bench.map(name).join(", ")}` });
     if (chip === "freehit") { const r = rebuild(s, m, [gw]); out.push({ chip, gw, window, gain: r.points - l.score, ids: r.ids, detail: `${r.ids.filter((i) => !ids.includes(i)).length} temporary changes, then your squad returns` }); }
-    if (chip === "wildcard" && gw === gws[0]) { const r = rebuild(s, m, gws), h = planPoints(ids, gws, pts, players, s.rules)!; out.push({ chip, gw, window, gain: r.points - h.points, ids: r.ids, detail: `${r.ids.filter((i) => !ids.includes(i)).length} permanent changes, scored over ${gws.length} gameweeks` }); }
+    if (chip === "wildcard" && gw === Math.max(gws[0], window.start)) { const rest = gws.filter((g) => g >= gw), r = rebuild(s, m, rest), h = planPoints(ids, rest, pts, players, s.rules)!; out.push({ chip, gw, window, gain: r.points - h.points, ids: r.ids, detail: `${r.ids.filter((i) => !ids.includes(i)).length} permanent changes, scored over ${rest.length} gameweeks` }); }
   }
   return out.sort((a, b) => b.gain - a.gain);
 }
