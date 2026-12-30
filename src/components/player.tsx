@@ -1,13 +1,13 @@
 "use client";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { CLEAR_EDGE, MIN_GAIN } from "@/lib/advice";
-import { leagueTable } from "@/lib/clubstats";
 import type { RateKey } from "@/lib/detail";
 import { ems } from "@/lib/fit";
 import { GROUPS, show, STATS, xpOver } from "@/lib/stats";
 import type { HistRow, PastSeason, Player, ProjParts } from "@/lib/types";
 import { lastGws, span, totals } from "@/lib/window";
 import { Bones, Chips, Door, flagged, fold, Fx, gamesOf, int, money, pct, plural, POSITION, pt, Seg, Shirt, signed, status, Table, Trio } from "./bits";
+import { useStanding } from "./club";
 import { Attack, Defence, useDetail } from "./detail";
 import { nav, shut } from "./nav";
 import { useWindow } from "./players";
@@ -39,14 +39,14 @@ function Verdict({ id }: { id: number }) {
   return owned ? <Act onClick={go} sub={good ? line : `Best swap: ${name(o.move.in)}, ${signed(o.net)} points`}>{good ? `${name(o.move.in)} looks better` : "Keep him"}</Act> : <Act onClick={go} sub={good ? line : `Best swap: ${name(o.move.out)}, ${signed(o.net)} points`}>{good ? `Buy him for ${name(o.move.out)}` : "Not worth a transfer"}</Act>;
 }
 function Profile({ id, d, wait }: { id: number; d: File | null; wait: ReactNode }) {
-  const { s, m, setM, player, club, now, xp } = useApp(), p = player(id), c = club(p.team), gws = s.forecast.gws, k = s.clubStats[p.team], mine = m.squad.some((o) => o.id === id), held = mine ? "locks" : "excludes";
+  const { s, m, setM, player, club, now, xp } = useApp(), p = player(id), c = club(p.team), gws = s.forecast.gws, k = s.clubStats[p.team], standing = useStanding(), mine = m.squad.some((o) => o.id === id), held = mine ? "locks" : "excludes";
   const age = p.born ? Math.floor((now - Date.parse(p.born)) / 31_556_952_000) : null, since = p.joined ? new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric" }).format(new Date(p.joined)) : null;
   const jobs = [p.pens === 1 ? "first on penalties" : p.pens === 2 ? "second on penalties" : "", p.corners === 1 ? "first on corners" : "", p.freeKicks === 1 ? "first on free kicks" : ""].filter(Boolean).join(", "), toggle = (key: "watch" | "excludes" | "locks") => setM((x) => ({ ...x, [key]: x[key].includes(id) ? x[key].filter((i) => i !== id) : [...x[key], id] }));
   return <>{flagged(p) && <p className="bad">{status(p)}. {p.news}</p>}
     <h2>Next {plural(gws.length, "gameweek")}</h2><div className="five">{gws.map((g) => <div key={g}><span className="two">GW{g}</span><Fx team={p.team} gw={g} /><b className="num">{pt(xp(id, g))}</b></div>)}</div><p className="two small">Points expected, {pt(xpOver(s, id, 5))} in total. FPL&apos;s own estimate for Gameweek {s.nextGw} is {pt(p.epNext)}.</p>
     {d ? <Form id={id} rows={d.rows} /> : wait}
     <h2>About</h2><dl className="pairs">{p.full && p.full !== p.name && <div><dt>Full name</dt><dd>{p.full}</dd></div>}{age != null && <div><dt>Age</dt><dd>{age}</dd></div>}{since && <div><dt>At {c.name} since</dt><dd>{since}</dd></div>}{p.costStart != null && <div><dt>Price this season</dt><dd>{money(p.cost - p.costStart)} to {money(p.cost)}</dd></div>}{jobs && <div><dt>Set pieces</dt><dd>{jobs[0].toUpperCase() + jobs.slice(1)}</dd></div>}</dl>
-    {k?.played > 0 && <><h2>{c.name} this season</h2><Trio items={[["League place", `${leagueTable(s).indexOf(p.team) + 1} of ${s.clubs.length}`], ["Goals", `${k.gf}`], ["Conceded", `${k.ga}`], ["Clean sheets", `${k.cs}`], ["xG a match", (k.xg / k.played).toFixed(2)], ["xGA a match", (k.xga / k.played).toFixed(2)]]} /><p className="two small">Last five results <span role="img" aria-label={[...k.form].join(", ")}>{[...k.form].map((x, i) => <span key={i} className={`res ${x}`} aria-hidden="true">{x}</span>)}</span></p></>}
+    {k?.played > 0 && <><h2>Club</h2><Door last title={c.name} sub={standing(p.team)} onClick={() => nav({ sheet: `club-${p.team}` })} /></>}
     <h2>Your choices</h2><div className="pills"><button type="button" className="pill" aria-pressed={m.watch.includes(id)} onClick={() => toggle("watch")}>{m.watch.includes(id) ? "Watching" : "Watch"}</button><button type="button" className="pill" aria-pressed={m[held].includes(id)} onClick={() => toggle(held)}>{mine ? "Never sell" : "Never suggest"}</button></div>
     <Door last title="Compare with another player" onClick={() => nav({ sheet: "compare" })} /></>;
 }

@@ -1,6 +1,6 @@
 # Handoff
 
-**State:** 30 December 2026. The app is one football pitch: the team, the transfer, the captain, the lineup and the plan all happen on it, with one blue action on each screen. It learns by itself after every match, and a player's file has a shot map, defensive contributions and his place in his position. See DEVLOG.md for evidence and README.md to run it. `main` deploys to https://fpl-z.vercel.app.
+**State:** 30 December 2026. The app is one football pitch: the team, the transfer, the captain, the lineup and the plan all happen on it, with one blue action on each screen. It learns by itself after every match, a player's file has a shot map, defensive contributions and his place in his position, and a club's file has a heat map of the shots it takes and faces. See DEVLOG.md for evidence and README.md to run it. `main` deploys to https://fpl-z.vercel.app.
 
 **Blockers**
 

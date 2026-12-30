@@ -1,6 +1,6 @@
 import "server-only";
 import { demoFiles } from "@/lib/demo-detail";
-import { detailOf, readFiles, type Detail, type Files, type WeekFiles } from "@/lib/detail";
+import { clubOf, detailOf, readFiles, type ClubDetail, type Detail, type Files, type WeekFiles } from "@/lib/detail";
 import type { Snapshot } from "@/lib/types";
 import { data } from "./fpl";
 import { cached, getText, UpstreamError } from "./http";
@@ -16,8 +16,9 @@ async function load(s: Snapshot): Promise<Files & { missing: number }> {
   if (!weeks.length) throw new UpstreamError("The match files could not be loaded.", null, false);
   return { ...readFiles(weeks, s.players, new Map(s.clubs.map((c) => [c.code, c.id]))), missing: want.filter((gw) => gw !== want.at(-1) && !weeks.some((w) => w.gw === gw)).length };
 }
-export async function detail(mode: string | null, id: number): Promise<Detail | null> {
-  const { snapshot: s, history } = await data(mode), p = s.players.find((x) => x.id === id); if (!p) return null;
-  const f = s.mode === "demo" ? demoFiles(s, history) : base() === "off" ? null : await cached(`detail:${s.season}`, (x) => (x.missing ? HOUR / 12 : HOUR), () => load(s)).then((x) => x.data, () => null);
-  return detailOf(p, s.players, f);
+async function files(mode: string | null): Promise<{ s: Snapshot; f: Files | null }> {
+  const { snapshot: s, history } = await data(mode);
+  return { s, f: s.mode === "demo" ? demoFiles(s, history) : base() === "off" ? null : await cached(`detail:${s.season}`, (x) => (x.missing ? HOUR / 12 : HOUR), () => load(s)).then((x) => x.data, () => null) };
 }
+export async function playerDetail(mode: string | null, id: number): Promise<Detail | null> { const { s, f } = await files(mode), p = s.players.find((x) => x.id === id); return p ? detailOf(p, s.players, f) : null; }
+export async function clubDetail(mode: string | null, id: number): Promise<ClubDetail | null> { const { f } = await files(mode); return f && clubOf(id, f); }

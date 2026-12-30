@@ -57,9 +57,9 @@ export function Shirt({ id, off }: { id: number; off?: boolean }) { const { play
 export const Arm = ({ l, id }: { l: Lineup; id: number }) => (id === l.captain ? <span className="c" role="img" aria-label="Captain">C</span> : id === l.vice ? <span className="c v" role="img" aria-label="Vice-captain">V</span> : null);
 export const Warn = ({ p }: { p: Player }) => (flagged(p) ? <span className="c warn" role="img" aria-label={status(p)} title={p.news || status(p)}>!</span> : null);
 /** A player on one line. Opens the full profile. */
-export function Row({ id, children, sub, marks, className = "", fresh }: { id: number; children?: ReactNode; sub?: ReactNode; marks?: ReactNode; className?: string; fresh?: boolean }) {
+export function Row({ id, children, sub, marks, className = "", fresh, go }: { id: number; children?: ReactNode; sub?: ReactNode; marks?: ReactNode; className?: string; fresh?: boolean; go?: () => void }) {
   const { player } = useApp(), p = player(id), name = <b className={`cut${fresh ? " blue" : ""}`}>{p.name}</b>;
-  return <button type="button" className={`li ${className}`} onClick={() => nav({ player: id })}><Shirt id={id} />{sub ? <span className="grow">{name}<span className="two">{sub}</span></span> : name}{marks}<Warn p={p} />{children && <span className="end">{children}</span>}</button>;
+  return <button type="button" className={`li ${className}`} onClick={go ?? (() => nav({ player: id }))}><Shirt id={id} />{sub ? <span className="grow">{name}<span className="two">{sub}</span></span> : name}{marks}<Warn p={p} />{children && <span className="end">{children}</span>}</button>;
 }
 /** The fifteen, goalkeeper first, then the bench. */
 export function Squad({ l, end, fresh = [] }: { l: Lineup; end: (id: number) => ReactNode; fresh?: number[] }) {

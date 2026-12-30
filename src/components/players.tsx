@@ -1,9 +1,11 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import { kit } from "@/lib/kits";
 import { xpOver } from "@/lib/stats";
 import { POSITIONS, POS_NAME, type Player } from "@/lib/types";
 import { span, type Totals } from "@/lib/window";
-import { Bones, flagged, fold, int, money, Row, Seg } from "./bits";
+import { Bones, flagged, fold, int, Jersey, money, Row, Seg } from "./bits";
+import { useStanding } from "./club";
 import { useGo } from "./home";
 import { nav, shut } from "./nav";
 import { Round, type Man, type Scene } from "./pitch";
@@ -41,9 +43,10 @@ export function usePlayersScene(on: boolean, men: Man[]): Scene {
 }
 /** Check your player: a white sheet over the pitch with every player in FPL. */
 export function PlayersPanel() {
-  const { m, club, filter: f, setFilter } = useApp(), { leaving } = useLayer(), { rows, wait, failed, text } = usePeople(), [n, setN] = useState(30), mine = new Set(m.squad.map((o) => o.id)), q = f.q.trim();
+  const { s, m, club, filter: f, setFilter } = useApp(), { leaving } = useLayer(), { rows, wait, failed, text } = usePeople(), [n, setN] = useState(30), mine = new Set(m.squad.map((o) => o.id)), q = f.q.trim(), standing = useStanding(), hit = fold(q), clubs = hit.length < 3 ? [] : s.clubs.filter((c) => c.short.toLowerCase() === hit || fold(c.name).split(" ").some((_, i, a) => a.slice(i).join(" ").startsWith(hit)));
   return <section className={`panel${leaving ? " leaving" : ""}`} aria-label="Check your player"><form role="search" onSubmit={(e) => { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur(); if (q && rows[0]) nav({ player: rows[0].p.id }); }}><label className="field"><Icon name="market" /><span className="sr">Check your player</span><input type="search" value={f.q} onChange={(e) => { setFilter({ q: e.target.value }); setN(30); }} placeholder="Check your player" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="go" />{f.q && <button type="button" aria-label="Clear search" onClick={() => setFilter({ q: "" })}><Icon name="x" /></button>}</label></form>
     <Seg label="Position" value={f.pos} options={[[0, "All"], ...POSITIONS.map((p) => [p, POS_NAME[p]] as [typeof p, string])]} onChange={(pos) => { setFilter({ pos: pos as typeof f.pos }); setN(30); }} />
+    {clubs.map((c) => <button key={c.id} type="button" className="li tall" onClick={() => nav({ sheet: `club-${c.id}` })}><Jersey k={kit(c.short)} text={kit(c.short) ? undefined : c.short} /><span className="grow"><b>{c.name}</b><span className="two">{standing(c.id)}</span></span><Icon name="go" /></button>)}
     {failed ? <p className="note">These figures did not load. Choose another period, or try again in a minute.</p> : wait ? <Bones n={8} label="Loading figures" /> : rows.length ? <ul className="people">{rows.slice(0, n).map(({ p, v }) => <li key={p.id}><Row id={p.id} className="tall" marks={mine.has(p.id) ? <span className="yours">Yours</span> : null} sub={`${club(p.team).name}, ${money(p.cost)}`}><b className="num">{text(v)}</b></Row></li>)}</ul> : <p className="two" style={{ paddingTop: 18 }}>No player found.</p>}
     {rows.length > n && !wait && <button type="button" className="quiet" onClick={() => setN(n + 50)}>Show 50 more of {int(rows.length)}</button>}</section>;
 }

@@ -26,6 +26,7 @@ One promise: know your best move before every deadline. The app is one football 
 | Players | Check your player: search anyone for a full file, and see at once whether he is worth a transfer in your team. Attack has a map of his shots, Defence shows when he reaches the defensive contributions that earn points, and both say where he stands in his position. Rank by any main figure over a period you pick |
 | Plan | Transfers week by week over the next 1, 3 or 5 gameweeks, chips and fixtures |
 | What it has learned | How many matches the forecast has learned from, when it last looked at FPL, and how far off it was in every gameweek so far |
+| Club | Search a club, or tap one in a player's file, the club table or the fixtures: its next matches, a heat map of the shots it takes and faces, and who to look at |
 | Menu | Team analysis and settings, fixtures, club table, every FPL stat with a CSV |
 
 ## How it learns
@@ -54,7 +55,7 @@ Copy `.env.example` to `.env.local`. Nothing in it is required.
 
 ## Where things are
 
-- `src/lib`: rules, forecast model, lineups, transfer search, planner, simulator. No network or clock, so all of it is unit tested. `answer.ts` makes the one answer every screen shows, and `replay.ts` is the forecast checking itself. `brain.ts` runs the heavy sums beside the page, so a phone stays quick. `detail.ts` places every shot and ranks a player in his position.
+- `src/lib`: rules, forecast model, lineups, transfer search, planner, simulator. No network or clock, so all of it is unit tested. `answer.ts` makes the one answer every screen shows, and `replay.ts` is the forecast checking itself. `brain.ts` runs the heavy sums beside the page, so a phone stays quick. `detail.ts` places every shot, ranks a player in his position and a club among all clubs, and `heat.ts` turns shots into heat.
 - `src/server`: FPL, match details, European and database access. Keys stay here.
 - `src/components`, `src/app/tokens.css`: the screens, and every colour, font and timing. `pitch.tsx` is the pitch: each screen only says who stands where.
 - `scripts`: training, backtest, migrations, snapshots, and a rehearsal server that replays real archived data.

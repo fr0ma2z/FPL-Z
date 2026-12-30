@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Snapshot } from "@/lib/types";
 import { Cloth } from "./bits";
+import { ClubSheet } from "./club";
 import { ScoreSheet, useHome } from "./home";
 import { Learning } from "./learning";
 import { MenuSheet } from "./menu";
@@ -54,7 +55,7 @@ export function App() {
 }
 /** One pitch for the whole app. Each tab and each step only changes who stands where and what is written over it. */
 function Shell({ place: { tab, over, sheet, player } }: { place: Place }) {
-  const { m, mode } = useApp(), late = useSync(), week = /^week-(\d+)$/.exec(sheet ?? ""), open = over === "suggestions", was = useRef(open);
+  const { m, mode } = useApp(), late = useSync(), file = /^(week|club)-\d+$/.test(sheet ?? ""), open = over === "suggestions", was = useRef(open);
   const steps = useSteps(open), home = useHome(late), welcome = useWelcome(), plan = usePlanScene(tab === "planner" && !open), base = m.squad.length ? home : welcome, players = usePlayersScene(tab === "market" && !open, base.men), list = tab === "market" && !open;
   const scene = steps?.scene ?? (list ? players : tab === "planner" ? plan : base), layer = (name: string, map: Record<string, () => ReactNode>) => { const View = map[name]; return View ? <View /> : null; };
   // A screen reader hears each new step, and the button that opened the steps gets the focus back.
@@ -63,7 +64,7 @@ function Shell({ place: { tab, over, sheet, player } }: { place: Place }) {
   return <><Stage scene={scene}><Slot value={list ? "list" : null} close={() => {}}>{() => <PlayersPanel />}</Slot>{mode === "demo" && <p className="demo">Demo. Every club, player and number is invented.</p>}</Stage>
     <Slot value={over && OVER[over] ? over : null} close={() => shut("over")}>{(v) => layer(v, OVER)}</Slot>
     <Slot value={player} close={() => shut("player")}>{(id) => <PlayerSheet id={id} />}</Slot>
-    <Slot value={week || (sheet && SHEET[sheet]) || (sheet === "more" && steps?.more) || (sheet === "compare" && player) ? sheet : null} close={() => shut("sheet")}>{(v) => (v === "compare" ? <Compared id={player} /> : v === "more" ? steps?.more : v.startsWith("week-") ? <WeekSheet gw={Number(v.slice(5))} /> : layer(v, SHEET))}</Slot></>;
+    <Slot value={file || (sheet && SHEET[sheet]) || (sheet === "more" && steps?.more) || (sheet === "compare" && player) ? sheet : null} close={() => shut("sheet")}>{(v) => (v === "compare" ? <Compared id={player} /> : v === "more" ? steps?.more : v.startsWith("week-") ? <WeekSheet gw={Number(v.slice(5))} /> : v.startsWith("club-") ? <ClubSheet id={Number(v.slice(5))} /> : layer(v, SHEET))}</Slot></>;
 }
 /** Keeps its player while it slides away after the address has already moved on. */
 function Compared({ id }: { id: number | null }) { const [kept] = useState(id); return kept ? <CompareSheet id={kept} /> : null; }

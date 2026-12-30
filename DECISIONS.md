@@ -47,7 +47,8 @@ A beam search over up to two transfers a week. It is approximate, holds prices a
 | Decision | Why |
 | --- | --- |
 | Shots, box touches, duels and running come from the open FPL-Core-Insights files | FPL publishes none of them, and this is the only free source for 2026/27. It is linked wherever its figures are shown |
-| It is called a shot map, never a heat map | The files hold the place of each shot, not of each touch. No free source has touch positions for this season |
+| A player has a shot map, never "a heat map of touches" | The files hold the place of each shot, not of each touch. No free source has touch positions for this season |
+| A club's shots are drawn as heat, with only the goals as dots | A club takes 200 to 300 shots, and as circles they cover each other. Heat shows where they come from, and a finger on the pitch counts them |
 | A shot without a player is given to one only when the match totals leave a single answer | About one shot in nine has no player in the files. Shots, goals and expected goals of the match decide. Hiding known names showed no wrong answers. What stays unknown is said on the screen |
 | An own goal is never on the scorer's map | The files list it as a shot of the side it counted for |
 | Places are among players in the same position with 450 minutes or more | Below five full matches a figure per 90 minutes says more about luck |
