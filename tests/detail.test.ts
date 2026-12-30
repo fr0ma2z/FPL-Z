@@ -1,0 +1,50 @@
+import { describe, expect, it } from "vitest";
+import { demoData } from "@/lib/demo";
+import { demoFiles } from "@/lib/demo-detail";
+import { claim, detailOf, readFiles, type WeekFiles } from "@/lib/detail";
+import type { Player, Pos } from "@/lib/types";
+
+const clubs = new Map([[3, 1], [14, 2], [8, 3]]), P = "player_id,match_id,minutes_played,goals,total_shots,xg,touches_opposition_box,chances_created,final_third_passes,accurate_crosses,dribbled_past,duels_won,duels_lost,aerial_duels_won,aerial_duels_won_percent,goals_prevented,high_claim,top_speed,distance_covered,number_of_sprints", S = "match_id,minute,added_time,is_home,player_id,outcome,situation,body_part,xg,start_x,start_y", M = "match_id,home_team,away_team,finished";
+const file = (head: string, rows: string[]) => `${[head, ...rows].join("\n")}\n`;
+const man = (id: number, team: number, pos: Pos, minutes: number, x: Record<string, number> = {}) => ({ id, team, pos, minutes, x }) as unknown as Player;
+const stat = (id: number, goals: number, shots: number | "", xg: number | "", rest = "4,1,6,,1,3,3,,,,,33.1,9000,10") => `${id},a,90,${goals},${shots},${xg},${rest}`;
+const week = (players: string[], shots: string[], gw = 1, matches = ["a,3.0,14.0,True"]): WeekFiles => ({ gw, matches: file(M, matches), players: file(P, players), shots: file(S, shots) });
+const men = [man(10, 1, 4, 90), man(11, 1, 3, 90), man(20, 2, 2, 90)];
+
+describe("match details", () => {
+  it("puts a shot in metres, for the club he shot against", () => {
+    const f = readFiles([week([stat(10, 1, 1, 0.4)], ["a,45,2.0,True,10.0,goal,penalty,right-foot,0.4,10,50"])], men, clubs);
+    expect(f.shots.get(10)).toEqual([{ gw: 1, foe: 2, home: true, at: "45+2", deep: 10.5, wide: 34, xg: 0.4, end: "goal", how: "pen", with: "right" }]);
+  });
+  it("leaves out matches that are not over, and players and shots nobody can name", () => {
+    const f = readFiles([week([stat(10, 0, 1, 0.1)], ["a,5,,True,10.0,miss,regular,head,0.1,10,50"], 1, ["a,3.0,14.0,False"]), week([stat(10, 0, "", ""), stat(999, 0, 1, 0.2)], ["a,5,,True,999.0,miss,regular,head,0.2,10,50"], 2)], men, clubs);
+    expect(f.shots.size).toBe(0); expect(f.sums.get(10)).toMatchObject({ shots: 0, goals: 0 }); expect(f.sums.has(999)).toBe(false);
+  });
+  it("never puts an own goal on the scorer's map", () => {
+    const f = readFiles([week([stat(20, 0, "", ""), stat(10, 0, 1, 0.1)], ["a,30,,True,20.0,goal,regular,other,0.9,2,50", "a,31,,True,10.0,save,regular,head,0.1,9,50"])], men, clubs); expect(f.shots.has(20)).toBe(false); expect(f.shots.get(10)).toHaveLength(1);
+  });
+  it("gives a nameless shot to the only player who still misses one", () => {
+    const f = readFiles([week([stat(10, 0, 2, 0.3), stat(11, 0, 1, 0.05)], ["a,5,,True,10.0,miss,regular,head,0.1,10,50", "a,6,,True,11.0,miss,regular,head,0.05,20,50", "a,70,,True,,save,corner,head,0.2,8,40"])], men, clubs); expect(f.shots.get(10)!.map((x) => x.at)).toEqual(["5", "70"]); expect(f.shots.get(11)).toHaveLength(1);
+  });
+  it("tells how many shots have no known place", () => {
+    const f = readFiles([week([stat(10, 0, 2, 0.3), stat(11, 0, 2, 0.3)], ["a,5,,True,,miss,regular,head,0.1,10,50"])], men, clubs), d = detailOf(men[0], men, f); expect(d.shots).toHaveLength(0); expect(d.all).toEqual({ shots: 2, goals: 0 });
+  });
+});
+describe("shots without a name", () => {
+  const s = (xg: number, goal = false) => ({ xg, goal });
+  it("splits them by expected goals when only one split fits", () => expect(claim([s(0.4), s(0.05), s(0.1)], [{ id: 1, n: 1, xg: 0.4, goals: 0 }, { id: 2, n: 2, xg: 0.15, goals: 0 }])).toEqual([1, 2, 2]));
+  it("uses who scored", () => expect(claim([s(0.2, true), s(0.2)], [{ id: 1, n: 1, xg: 0.2, goals: 0 }, { id: 2, n: 1, xg: 0.2, goals: 1 }])).toEqual([2, 1]));
+  it("stays silent when two splits fit equally well", () => expect(claim([s(0.1), s(0.1)], [{ id: 1, n: 1, xg: 0.1, goals: 0 }, { id: 2, n: 1, xg: 0.1, goals: 0 }])).toEqual([null, null]));
+  it("stays silent when the totals do not add up", () => { expect(claim([s(0.1)], [{ id: 1, n: 1, xg: 0.1, goals: 0 }, { id: 2, n: 1, xg: 0.3, goals: 0 }])).toEqual([null]); expect(claim([s(0.1)], [])).toEqual([null]); expect(claim([s(0.1), s(0.2)], [{ id: 1, n: 1, xg: 0.9, goals: 0 }, { id: 2, n: 1, xg: 0.9, goals: 0 }])).toEqual([null, null]); });
+});
+describe("figures per 90 minutes", () => {
+  const field = [man(1, 1, 3, 900, { tackles: 30, expected_goals_per_90: 0.4 }), man(2, 1, 3, 900, { tackles: 10, expected_goals_per_90: 0.2 }), man(3, 2, 3, 200, { tackles: 40, expected_goals_per_90: 0.9 }), man(4, 2, 2, 900, { tackles: 90 })];
+  it("ranks him among his position, and only with enough minutes", () => { expect(detailOf(field[1], field, null)).toMatchObject({ weeks: null, of: 2, rates: { tackles: { v: 1, rank: 2 }, xg: { v: 0.2, rank: 2 } } }); expect(detailOf(field[2], field, null).rates.xg).toEqual({ v: 0.9, rank: null }); });
+  it("counts the lowest as the best where less is better", () => { const f = readFiles([week([stat(1, 0, "", "", "4,1,6,,0,,,,,,,,,"), stat(2, 0, "", "", "4,1,6,,3,,,,,,,,,")], [])], field, clubs), low = detailOf(field[0], field, f).rates; expect(low.beaten).toEqual({ v: 0, rank: 1 }); expect(detailOf(field[1], field, f).rates.beaten).toEqual({ v: 3, rank: 2 }); });
+  it("keeps what nobody measured missing, and gives no place to a zero", () => { const f = readFiles([week([stat(1, 0, "", "", "0,,,,,,,,,,,,,")], [])], field, clubs), r = detailOf(field[0], field, f).rates; expect(r.km).toBeUndefined(); expect(r.claims).toBeUndefined(); expect(r.box).toEqual({ v: 0, rank: null }); });
+});
+it("invents demo details that agree with the demo results", () => {
+  const { snapshot: s, history } = demoData(Date.parse("2026-12-29T12:00:00Z")), f = demoFiles(s, history);
+  for (const p of s.players) { const d = detailOf(p, s.players, f), goals = d.shots.filter((x) => x.end === "goal").length; expect(goals).toBe(p.goals); expect(d.all.goals).toBe(p.goals); for (const x of d.shots) { expect(x.deep).toBeGreaterThan(0); expect(x.wide).toBeGreaterThan(0); expect(x.wide).toBeLessThan(68); expect(x.xg).toBeGreaterThan(0); } }
+  expect(demoFiles(s, history)).toEqual(f);
+});

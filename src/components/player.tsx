@@ -2,11 +2,13 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { CLEAR_EDGE, MIN_GAIN } from "@/lib/advice";
 import { leagueTable } from "@/lib/clubstats";
+import type { RateKey } from "@/lib/detail";
 import { ems } from "@/lib/fit";
 import { GROUPS, show, STATS, xpOver } from "@/lib/stats";
 import type { HistRow, PastSeason, Player, ProjParts } from "@/lib/types";
 import { lastGws, span, totals } from "@/lib/window";
 import { Bones, Chips, Door, flagged, fold, Fx, gamesOf, int, money, pct, plural, POSITION, pt, Seg, Shirt, signed, status, Table, Trio } from "./bits";
+import { Attack, Defence, useDetail } from "./detail";
 import { nav, shut } from "./nav";
 import { useWindow } from "./players";
 import { Act, Icon, Sheet, Title } from "./shell";
@@ -15,16 +17,16 @@ import { useWork } from "./work";
 
 const PART: Record<keyof ProjParts, string> = { app: "Playing time", goals: "Goals", assists: "Assists", cs: "Clean sheet", gc: "Goals conceded", saves: "Saves", dc: "Def. contributions", bonus: "Bonus", cards: "Cards" };
 interface File { rows: HistRow[]; past: PastSeason[] | null }
-type Tab = "main" | "matches" | "past" | "all";
-/** A player's full file. Everything in it is FPL's own data, except the expected points. */
+type Tab = "main" | "attack" | "defence" | "matches" | "all";
+/** A player's full file. It is FPL's own data, except the expected points and the match details in Attack and Defence. */
 export function PlayerSheet({ id }: { id: number }) {
-  const { mode, s, m, player, club } = useApp(), p = player(id), [d, setD] = useState<File | null>(null), [err, setErr] = useState(false), [tab, setTab] = useState<Tab>("main"), known = s.players.some((x) => x.id === id);
+  const { mode, s, m, player, club } = useApp(), p = player(id), [d, setD] = useState<File | null>(null), [err, setErr] = useState(false), [tab, setTab] = useState<Tab>("main"), known = s.players.some((x) => x.id === id), more = useDetail(id, known && (tab === "attack" || tab === "defence")), keeper = p.pos === 1;
   useEffect(() => { if (!known) return; let on = true; fetch(`/api/player/${id}?mode=${mode}`).then((r) => { if (!r.ok) throw new Error(); return r.json(); }).then((x) => { if (on) setD(x); }, () => { if (on) setErr(true); }); return () => { on = false; }; }, [id, mode, known]);
   if (!known) return <Sheet cap={<Title>Player not found</Title>}><p>FPL no longer lists this player.</p></Sheet>;
   const wait = err ? <p className="note">His matches did not load. Close this and try again.</p> : <Bones n={5} label="Loading matches" />;
   return <Sheet tall turf cap={<><div className="who" style={{ "--len": ems(p.name, -0.04) } as CSSProperties}><Shirt id={id} /><div><Title>{p.name}</Title><p className="two">{club(p.team).name}, {POSITION[p.pos].toLowerCase()}{m.squad.some((o) => o.id === id) ? ", yours" : ""}</p></div></div><Trio items={[["Price", money(p.cost)], ["Points", int(p.points)], ["Owned by", p.owned == null ? "–" : `${p.owned}%`]]} /></>} act={<Verdict id={id} />}>
-    <Seg label="Player file" value={tab} options={[["main", "Profile"], ["matches", "Matches"], ["past", "Seasons"], ["all", "All stats"]]} onChange={setTab} />
-    {tab === "main" ? <Profile id={id} d={d} wait={wait} /> : tab === "matches" ? (d ? <Matches id={id} rows={d.rows} /> : wait) : tab === "past" ? (d ? <Seasons id={id} past={d.past} /> : wait) : <All id={id} />}</Sheet>;
+    <Seg label="Player file" value={tab} options={[["main", "Profile"], ...((keeper ? [["defence", "Saves"]] : [["attack", "Attack"], ["defence", "Defence"]]) as [Tab, string][]), ["matches", "Matches"], ["all", "Stats"]]} onChange={setTab} />
+    {tab === "main" ? <Profile id={id} d={d} wait={wait} /> : tab === "attack" ? <Attack id={id} d={more} /> : tab === "defence" ? <Defence id={id} d={more} rows={d?.rows ?? null} wait={wait} /> : tab === "matches" ? (d ? <><Matches id={id} rows={d.rows} /><h2>Season by season</h2><Seasons id={id} past={d.past} /></> : wait) : <All id={id} />}</Sheet>;
 }
 /** The answer to the question people open a player for: is he worth a transfer in this team? */
 function Verdict({ id }: { id: number }) {
@@ -73,12 +75,12 @@ function All({ id }: { id: number }) {
 
 /** Two players side by side. The better figure in each row is bold. */
 export function CompareSheet({ id }: { id: number }) {
-  const { s, m, player, club, xp } = useApp(), a = player(id), [other, setOther] = useState(0), [q, setQ] = useState(""), w = useWindow(5, other > 0), gws = s.forecast.gws;
+  const { s, m, player, club, xp } = useApp(), a = player(id), [other, setOther] = useState(0), [q, setQ] = useState(""), w = useWindow(5, other > 0), gws = s.forecast.gws, more = [useDetail(id, other > 0), useDetail(other, other > 0)];
   if (!other) {
     const f = fold(q.trim()), mine = new Set(m.squad.map((o) => o.id)), found = s.players.filter((p) => p.id !== id && (f ? fold(`${p.name} ${p.full ?? ""} ${club(p.team).name}`).includes(f) : p.pos === a.pos)).sort((x, y) => Number(mine.has(y.id)) - Number(mine.has(x.id)) || (xpOver(s, y.id, 5) ?? 0) - (xpOver(s, x.id, 5) ?? 0)).slice(0, 25);
     return <Sheet tall step="pick" cap={<><Title>Compare {a.name}</Title><label className="field"><Icon name="market" /><span className="sr">Search for the other player</span><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="With which player?" autoComplete="off" autoCorrect="off" spellCheck={false} /></label></>}><ul>{found.map((p) => <li key={p.id}><button type="button" className="li tall" onClick={() => setOther(p.id)}><Shirt id={p.id} /><span className="grow"><b>{p.name}</b><span className="two">{club(p.team).name}, {money(p.cost)}{mine.has(p.id) ? ", yours" : ""}</span></span></button></li>)}</ul></Sheet>;
   }
-  const b = player(other), ps = [a, b], t = (p: Player) => w.data?.players[p.id], rows: [string, (p: Player) => number | null | undefined, (v: number) => string, boolean?][] = [["Price", (p) => p.cost, money], [`Points expected, GW${gws[0]}`, (p) => xp(p.id), pt, true], [`Points expected, next ${gws.length}`, (p) => xpOver(s, p.id, 5), pt, true], ["Chance of starting", (p) => s.forecast.players[p.id]?.gws[gws[0]]?.pStart, pct, true], ["Points, last 5", (p) => t(p)?.pts, String, true], ["xG, last 5", (p) => t(p)?.xg, (v) => v.toFixed(2), true], ["xA, last 5", (p) => t(p)?.xa, (v) => v.toFixed(2), true], ["Minutes, last 5", (p) => t(p)?.min, String, true], ["Points, season", (p) => p.points, String, true], ["Owned by", (p) => p.owned, (v) => `${v}%`]];
+  const b = player(other), ps = [a, b], t = (p: Player) => w.data?.players[p.id], per = (p: Player, k: RateKey) => { const d = more[ps.indexOf(p)]; return d && d !== "failed" ? d.rates[k]?.v : null; }, rows: [string, (p: Player) => number | null | undefined, (v: number) => string, boolean?][] = [["Price", (p) => p.cost, money], [`Points expected, GW${gws[0]}`, (p) => xp(p.id), pt, true], [`Points expected, next ${gws.length}`, (p) => xpOver(s, p.id, 5), pt, true], ["Chance of starting", (p) => s.forecast.players[p.id]?.gws[gws[0]]?.pStart, pct, true], ["Points, last 5", (p) => t(p)?.pts, String, true], ["xG, last 5", (p) => t(p)?.xg, (v) => v.toFixed(2), true], ["xA, last 5", (p) => t(p)?.xa, (v) => v.toFixed(2), true], ["Minutes, last 5", (p) => t(p)?.min, String, true], ...(ps.every((p) => p.pos === 1) ? [["Saves per 90", "saves"], ["Goals prevented per 90", "prevented"]] : [["Shots per 90", "shots"], ["Touches in the box per 90", "box"], ["Chances created per 90", "made"], ["Def. contributions per 90", "dc"]]).map(([label, k]): [string, (p: Player) => number | null | undefined, (v: number) => string, boolean] => [label, (p) => per(p, k as RateKey), (v) => v.toFixed(k === "prevented" ? 2 : 1), true]), ["Points, season", (p) => p.points, String, true], ["Owned by", (p) => p.owned, (v) => `${v}%`]];
   return <Sheet tall step="both" cap={<><div className="who"><Shirt id={a.id} /><Shirt id={b.id} /></div><Title>{a.name} or {b.name}</Title></>}>
     <Table fit label="Comparison" head={<><th scope="col"><span className="sr">Measure</span></th>{ps.map((p) => <th scope="col" key={p.id}>{p.name}</th>)}</>}>{rows.map(([label, get, text, better]) => { const v = ps.map(get), best = better && v.every((x) => x != null) && v[0] !== v[1] ? Math.max(...(v as number[])) : null; return <tr key={label}><th scope="row">{label}</th>{v.map((x, i) => <td key={ps[i].id} className={x != null && x === best ? "win" : undefined}>{x == null ? "–" : text(x)}</td>)}</tr>; })}</Table>
     {ps.map((p) => <div key={p.id} className="run" style={{ border: 0 }}><b>{p.name}</b><Chips team={p.team} gws={gws} /></div>)}

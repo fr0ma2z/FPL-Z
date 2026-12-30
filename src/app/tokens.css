@@ -15,7 +15,7 @@
   /* What stands on it: the dock, the tabs, the round buttons and the badges */
   --sky: none; --sky-end: 0px; --pane: rgb(255 255 255 / 0.13); --pane-on: #fff; --pane-edge: inset 0 0 0 0.75px rgb(255 255 255 / 0.26), inset 0 1px 0 rgb(255 255 255 / 0.22); --knob: rgb(6 36 18 / 0.3); --track: rgb(8 40 20 / 0.24);
   --tabs: rgb(8 40 20 / 0.24); --tabs-on: #fff; --tabs-edge: var(--pane-edge); --blob: rgb(255 255 255 / 0.2); --round: var(--pane); --round-edge: var(--pane-edge);
-  /* the top of a player's file */ --file: var(--grass); --file-on: #fff; --file-line: var(--chalk); --file-round: var(--pane);
+  /* the top of a player's file */ --file: var(--grass); --file-on: #fff; --file-line: var(--chalk); --file-ring: var(--halo); --file-round: var(--pane);
   --arm: #fff; --arm-on: #1c1c1e; --arm-edge: none; --pts: #fff; --pts-on: #26272c; --pts-sub: #fff; --pts-sub-on: #26272c;
 
   --font: "Montserrat Variable", Montserrat, system-ui, sans-serif;
@@ -31,6 +31,6 @@
   --cap: var(--gray); --cap-on: var(--white); --cap-2: var(--white); --cap-round: rgb(254 255 250 / 0.15);
   --sky: var(--gray); --sky-end: 10px; --pane: var(--gray); --pane-on: var(--white); --pane-edge: none; --knob: rgb(254 255 250 / 0.16); --track: rgb(254 255 250 / 0.15);
   --tabs: var(--white); --tabs-on: var(--gray); --tabs-edge: 0 0 0 1px var(--hair), 0 6px 20px rgb(64 65 71 / 0.1); --blob: #eceee8; --round: rgb(254 255 250 / 0.15); --round-edge: none;
-  --file: var(--gray); --file-on: var(--white); --file-line: rgb(254 255 250 / 0.4); --file-round: rgb(254 255 250 / 0.15);
+  --file: var(--gray); --file-on: var(--white); --file-line: rgb(254 255 250 / 0.4); --file-ring: var(--gray); --file-round: rgb(254 255 250 / 0.15);
   --arm: var(--blue); --arm-on: #fff; --arm-edge: 0 0 0 2px var(--white); --pts: var(--gray); --pts-on: #fff; --pts-sub: var(--white); --pts-sub-on: var(--gray);
 }
