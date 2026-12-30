@@ -137,3 +137,29 @@ Open: the app is not hosted, so it cannot be sold yet. In the past-season test, 
 - In the transfer test on this season the model made 54.5 points a week, the most-bought player 53.4 and never transferring 48.1. The earlier fit scored 54.9 in the same test. The gaps between the first two and between the fits are too small to call.
 - fpl-z.vercel.app runs the current main branch, and FPL answers its servers: live players, fixtures and a pasted team all load there.
 - The suggested team now has the suggested transfer already made. Before this, the app could tell a manager to sell a player and still place him on the bench of the team to copy. `answer()` is the only place that decides this, and two new tests cover it.
+
+## 30 December 2026, how accurate the forecasts are and how accurate they can be
+
+The owner asked for proof that the model learns correctly, whether the error can reach 1.5, and for a simulation of the next five gameweeks. The scripts are in `scripts/proof/`. No request was made to FPL: Gameweeks 11 to 17 come from the public FPL-Core-Insights archive, and season totals built from it match the app's FPL figures exactly for 478 players.
+
+**Correction.** Earlier entries say no honest archive of FPL's own estimate exists. One does. FPL-Core-Insights saves the player list twice a day, so the last copy from gameweek g-1 holds the estimate, injury flags and transfers shown before the deadline of g.
+
+**What 2.72 is.** RMSE per player and gameweek, for players with minutes in the previous four gameweeks, over GW12 to 17. Over GW4 to 17 it is 2.66.
+
+| Known before the match | RMSE 2026/27 | MAE 2026/27 | RMSE 2025/26 |
+| --- | --- | --- | --- |
+| FPL's own estimate | 2.93 | 1.90 | 2.96 |
+| FPL Z, no injury news | 2.66 | 1.80 | 2.68 |
+| FPL Z with injury news, as in the live app | 2.63 | 1.71 | 2.64 |
+| Confirmed line-ups added | 2.43 | 1.56 | 2.44 |
+| Exact minutes and final score added | 1.84 | 1.03 | 1.95 |
+
+An RMSE of 1.5 is out of reach: knowing the final score and every player's minutes still leaves 1.84. The last two rows are estimates from a separately trained learner (LightGBM), so they are close to a floor, not a proven one. Two easier measures already look better and are not used as the headline: MAE over everyone in the game, 1.08, because most of them do not play, and the five-gameweek total, 1.51 RMSE per gameweek, because luck averages out.
+
+**Transfers.** One free transfer a week from the same random squads, all rules sharing one line-up picker. Choosing by the next five gameweeks scores 55.5 points a gameweek in 2025/26 and 54.7 in 2026/27. Buying the most-bought player scores 56.1 and 54.0, a difference within noise both times (-0.6 ± 2.6 and +0.7 ± 3.9). Choosing from the 20 most-bought by the model does not help. Against FPL's own estimate the lead is 3.4 ± 2.8 and 0.4 ± 3.9.
+
+**Chances.** Forecast chances of 6 or more points and of clean sheets are close to what happened. Known weaknesses: draws are forecast at 23.9% and happened 28.2%, clean sheets of the strongest favourites are forecast too high, and hauls of 10 or more points too low.
+
+**Extra data, tested with the same learner.** Injury news lowers RMSE by 0.04 in both seasons, and the live app already uses it. Detailed xG and shots, cup minutes and rest, FPL's estimate, and ownership with transfers each change it by less than 0.01. Only confirmed line-ups help clearly, by 0.19 to 0.20, but they are published after the deadline, so predicted line-ups could give only part of that.
+
+The 2025/26 test uses constants fitted on 2023/24 and 2024/25, except the defensive-contribution prior, which was not recorded before 2025/26.
