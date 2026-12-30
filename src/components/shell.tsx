@@ -38,8 +38,9 @@ export function useDialog() {
   useLayoutEffect(() => { const d = ref.current!; d.showModal(); d.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true }); return () => d.close(); }, []);
   return { shut, ref, props: { "data-closing": leaving || undefined, onCancel: (e: React.SyntheticEvent) => { if (e.target !== e.currentTarget) return; e.preventDefault(); shut(); }, onClose: (e: React.SyntheticEvent) => { if (e.target === e.currentTarget && !ref.current?.open) shut(); }, onClick: (e: React.MouseEvent) => { if (e.target === e.currentTarget) shut(); } } };
 }
-export function Sheet({ cap, children, act, tall, wide }: { cap: ReactNode; children: ReactNode; act?: ReactNode; tall?: boolean; wide?: boolean }) {
-  const { shut, ref, props } = useDialog(), y = useRef<{ from: number; at: number; dy: number } | null>(null);
+export function Sheet({ cap, children, act, tall, wide, step }: { cap: ReactNode; children: ReactNode; act?: ReactNode; tall?: boolean; wide?: boolean; /** Changes when the sheet moves on to its next question, which then starts from the top. */ step?: string }) {
+  const { shut, ref, props } = useDialog(), y = useRef<{ from: number; at: number; dy: number } | null>(null), seen = useRef(step);
+  useEffect(() => { if (seen.current === step) return; seen.current = step; ref.current?.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true }); }, [step, ref]);
   // The gray cap can be pulled down to close, with the sheet under the finger all the way.
   const down = (e: Drag) => { if (e.button || matchMedia("(min-width: 900px)").matches || (e.target as Element).closest("button, a, input, select")) return; y.current = { from: e.clientY, at: e.timeStamp, dy: 0 }; const d = ref.current!; d.style.animation = "none"; d.style.transition = "none"; e.currentTarget.setPointerCapture(e.pointerId); };
   const move = (e: Drag) => { if (!y.current) return; const dy = (y.current.dy = e.clientY - y.current.from); ref.current!.style.transform = `translateY(${dy > 0 ? dy : dy / 6}px)`; };
@@ -49,7 +50,7 @@ export function Sheet({ cap, children, act, tall, wide }: { cap: ReactNode; chil
   };
   return <dialog ref={ref} className={`sheet${tall ? " tall" : ""}${wide ? " wide" : ""}`} aria-labelledby="sheet-title" {...props}>
     <header className="cap dark" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>{cap}<button type="button" className="round press" aria-label="Close" onClick={shut}><Icon name="x" /></button></header>
-    <div className="in">{children}</div><div className="do">{act ?? <Act mid onClick={shut}>Done</Act>}</div></dialog>;
+    <div className="in" key={step}>{children}</div><div className="do">{act ?? <Act mid onClick={shut}>Done</Act>}</div></dialog>;
 }
 /** The heading of a sheet. It takes focus when the sheet opens, so a screen reader starts there. */
 export const Title = ({ children }: { children: ReactNode }) => <h1 id="sheet-title" tabIndex={-1}>{children}</h1>;

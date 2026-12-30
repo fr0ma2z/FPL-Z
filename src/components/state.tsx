@@ -22,7 +22,7 @@ interface Ctx {
   trial: Trial; setTrial: (t: Trial) => void; weeks: number; setWeeks: (n: number) => void;
   refresh: () => void; busy: boolean; fail: string | null;
 }
-export interface Trial { out: number; in: number }
+export interface Trial { out: number; in: number; /** Chosen by the person, so the app's own suggestion is not filled in. */ own?: boolean }
 const C = createContext<Ctx | null>(null);
 export const useApp = () => { const c = use(C); if (!c) throw new Error("useApp outside provider"); return c; };
 const read = <T,>(k: string, f: T): T => { try { const v = localStorage.getItem(k); return v ? (JSON.parse(v) as T) : f; } catch { return f; } };

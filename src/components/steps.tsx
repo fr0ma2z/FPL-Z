@@ -11,8 +11,10 @@ import { at as asOf, useAnswer, useWork } from "./work";
 
 const FPL = "https://fantasy.premierleague.com/transfers";
 interface Step { art?: ReactNode; many?: boolean; disc: ReactNode; title: ReactNode; long?: boolean; body: ReactNode; name: string }
+/** A transfer added by hand while the steps are open starts them again from the new squad. */
+export function Steps() { const { m } = useApp(); return <Walk key={(m.recent ?? []).filter((x) => x.was).length} />; }
 /** The answer, one decision to a screen: the transfer, the captain, the lineup, then the finished team to copy into FPL. */
-export function Steps() {
+function Walk() {
   const { s, m, refresh, busy } = useApp(), { shut, ref, props } = useDialog(), a = useAnswer(), [r, keep] = useState<Answer | null>(null), [k, setK] = useState(0);
   useWork("over", r?.advice.top ? { m, now: asOf(s), move: r.advice.top.move } : null); // ready by the time someone asks how sure it is
   // The answer stays as it was when the steps were opened. New data in the background must not change it half way.

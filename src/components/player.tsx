@@ -5,7 +5,7 @@ import { leagueTable } from "@/lib/clubstats";
 import { GROUPS, show, STATS, xpOver } from "@/lib/stats";
 import type { HistRow, PastSeason, Player, ProjParts } from "@/lib/types";
 import { lastGws, span, totals } from "@/lib/window";
-import { ahead, Bones, Chips, Door, flagged, fold, Fx, gamesOf, int, money, pct, plural, POSITION, pt, Seg, Shirt, signed, status, Table, Trio } from "./bits";
+import { Bones, Chips, Door, flagged, fold, Fx, gamesOf, int, money, pct, plural, POSITION, pt, Seg, Shirt, signed, status, Table, Trio } from "./bits";
 import { nav, shut } from "./nav";
 import { useWindow } from "./players";
 import { Act, Icon, Sheet, Title } from "./shell";
@@ -32,7 +32,7 @@ function Verdict({ id }: { id: number }) {
   if (!c) return <Act disabled sub="Trying him in your team">One moment</Act>;
   const { option: o, owned, better, why } = c.data!, good = !!o && o.net >= MIN_GAIN && better >= CLEAR_EDGE, go = () => { if (o) { setTrial(o.move); nav({ sheet: "swap" }); } };
   if (!o) return owned ? <Act mid sub={why} onClick={() => shut("player")}>Keep him</Act> : <Act sub={why} onClick={() => nav({ sheet: "compare" })}>Compare with your players</Act>;
-  const line = `${signed(o.net)} points over ${ahead(n)}`;
+  const line = `${signed(o.net)} points, next ${plural(n, "gameweek")}`;
   return owned ? <Act onClick={go} sub={good ? line : `Best swap: ${name(o.move.in)}, ${signed(o.net)} points`}>{good ? `${name(o.move.in)} looks better` : "Keep him"}</Act> : <Act onClick={go} sub={good ? line : `Best swap: ${name(o.move.out)}, ${signed(o.net)} points`}>{good ? `Buy him for ${name(o.move.out)}` : "Not worth a transfer"}</Act>;
 }
 function Profile({ id, d, wait }: { id: number; d: File | null; wait: ReactNode }) {
@@ -43,7 +43,7 @@ function Profile({ id, d, wait }: { id: number; d: File | null; wait: ReactNode 
     <h2>Next {plural(gws.length, "gameweek")}</h2><div className="five">{gws.map((g) => <div key={g}><span className="two">GW{g}</span><Fx team={p.team} gw={g} /><b className="num">{pt(xp(id, g))}</b></div>)}</div><p className="two small">Points expected, {pt(xpOver(s, id, 5))} in total. FPL&apos;s own estimate for Gameweek {s.nextGw} is {pt(p.epNext)}.</p>
     {d ? <Form id={id} rows={d.rows} /> : wait}
     <h2>About</h2><dl className="pairs">{p.full && p.full !== p.name && <div><dt>Full name</dt><dd>{p.full}</dd></div>}{age != null && <div><dt>Age</dt><dd>{age}</dd></div>}{since && <div><dt>At {c.name} since</dt><dd>{since}</dd></div>}{p.costStart != null && <div><dt>Price this season</dt><dd>{money(p.cost - p.costStart)} to {money(p.cost)}</dd></div>}{jobs && <div><dt>Set pieces</dt><dd>{jobs[0].toUpperCase() + jobs.slice(1)}</dd></div>}</dl>
-    {k?.played > 0 && <><h2>{c.name} this season</h2><Trio items={[["League place", `${leagueTable(s).indexOf(p.team) + 1} of ${s.clubs.length}`], ["Goals", `${k.gf}`], ["Conceded", `${k.ga}`], ["Clean sheets", `${k.cs}`], ["xG a match", (k.xg / k.played).toFixed(2)], ["xGA a match", (k.xga / k.played).toFixed(2)]]} /><p className="two small">Last five results <span aria-label={[...k.form].join(", ")}>{[...k.form].map((x, i) => <span key={i} className={`res ${x}`} aria-hidden="true">{x}</span>)}</span></p></>}
+    {k?.played > 0 && <><h2>{c.name} this season</h2><Trio items={[["League place", `${leagueTable(s).indexOf(p.team) + 1} of ${s.clubs.length}`], ["Goals", `${k.gf}`], ["Conceded", `${k.ga}`], ["Clean sheets", `${k.cs}`], ["xG a match", (k.xg / k.played).toFixed(2)], ["xGA a match", (k.xga / k.played).toFixed(2)]]} /><p className="two small">Last five results <span role="img" aria-label={[...k.form].join(", ")}>{[...k.form].map((x, i) => <span key={i} className={`res ${x}`} aria-hidden="true">{x}</span>)}</span></p></>}
     <h2>Your choices</h2><div className="pills"><button type="button" className="pill" aria-pressed={m.watch.includes(id)} onClick={() => toggle("watch")}>{m.watch.includes(id) ? "Watching" : "Watch"}</button><button type="button" className="pill" aria-pressed={m[held].includes(id)} onClick={() => toggle(held)}>{mine ? "Never sell" : "Never suggest"}</button></div>
     <Door last title="Compare with another player" onClick={() => nav({ sheet: "compare" })} /></>;
 }
@@ -75,10 +75,10 @@ export function CompareSheet({ id }: { id: number }) {
   const { s, m, player, club, xp } = useApp(), a = player(id), [other, setOther] = useState(0), [q, setQ] = useState(""), w = useWindow(5, other > 0), gws = s.forecast.gws;
   if (!other) {
     const f = fold(q.trim()), mine = new Set(m.squad.map((o) => o.id)), found = s.players.filter((p) => p.id !== id && (f ? fold(`${p.name} ${p.full ?? ""} ${club(p.team).name}`).includes(f) : p.pos === a.pos)).sort((x, y) => Number(mine.has(y.id)) - Number(mine.has(x.id)) || (xpOver(s, y.id, 5) ?? 0) - (xpOver(s, x.id, 5) ?? 0)).slice(0, 25);
-    return <Sheet tall cap={<><Title>Compare {a.name}</Title><label className="field"><Icon name="market" /><span className="sr">Search for the other player</span><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="With which player?" autoComplete="off" autoCorrect="off" spellCheck={false} /></label></>}><ul>{found.map((p) => <li key={p.id}><button type="button" className="li tall" onClick={() => setOther(p.id)}><Shirt id={p.id} /><span className="grow"><b>{p.name}</b><span className="two">{club(p.team).name}, {money(p.cost)}{mine.has(p.id) ? ", yours" : ""}</span></span></button></li>)}</ul></Sheet>;
+    return <Sheet tall step="pick" cap={<><Title>Compare {a.name}</Title><label className="field"><Icon name="market" /><span className="sr">Search for the other player</span><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="With which player?" autoComplete="off" autoCorrect="off" spellCheck={false} /></label></>}><ul>{found.map((p) => <li key={p.id}><button type="button" className="li tall" onClick={() => setOther(p.id)}><Shirt id={p.id} /><span className="grow"><b>{p.name}</b><span className="two">{club(p.team).name}, {money(p.cost)}{mine.has(p.id) ? ", yours" : ""}</span></span></button></li>)}</ul></Sheet>;
   }
   const b = player(other), ps = [a, b], t = (p: Player) => w.data?.players[p.id], rows: [string, (p: Player) => number | null | undefined, (v: number) => string, boolean?][] = [["Price", (p) => p.cost, money], [`Points expected, GW${gws[0]}`, (p) => xp(p.id), pt, true], [`Points expected, next ${gws.length}`, (p) => xpOver(s, p.id, 5), pt, true], ["Chance of starting", (p) => s.forecast.players[p.id]?.gws[gws[0]]?.pStart, pct, true], ["Points, last 5", (p) => t(p)?.pts, String, true], ["xG, last 5", (p) => t(p)?.xg, (v) => v.toFixed(2), true], ["xA, last 5", (p) => t(p)?.xa, (v) => v.toFixed(2), true], ["Minutes, last 5", (p) => t(p)?.min, String, true], ["Points, season", (p) => p.points, String, true], ["Owned by", (p) => p.owned, (v) => `${v}%`]];
-  return <Sheet tall cap={<><div className="who"><Shirt id={a.id} /><Shirt id={b.id} /></div><Title>{a.name} or {b.name}</Title></>}>
+  return <Sheet tall step="both" cap={<><div className="who"><Shirt id={a.id} /><Shirt id={b.id} /></div><Title>{a.name} or {b.name}</Title></>}>
     <Table fit label="Comparison" head={<><th scope="col"><span className="sr">Measure</span></th>{ps.map((p) => <th scope="col" key={p.id}>{p.name}</th>)}</>}>{rows.map(([label, get, text, better]) => { const v = ps.map(get), best = better && v.every((x) => x != null) && v[0] !== v[1] ? Math.max(...(v as number[])) : null; return <tr key={label}><th scope="row">{label}</th>{v.map((x, i) => <td key={ps[i].id} className={x != null && x === best ? "win" : undefined}>{x == null ? "–" : text(x)}</td>)}</tr>; })}</Table>
     {ps.map((p) => <div key={p.id} className="run" style={{ border: 0 }}><b>{p.name}</b><Chips team={p.team} gws={gws} /></div>)}
     <button type="button" className="quiet" onClick={() => setOther(0)}>Choose another player</button></Sheet>;

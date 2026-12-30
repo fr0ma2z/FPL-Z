@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answer, carryOut, settled, swaps, undo, untouched, worth, type Answer } from "@/lib/answer";
+import { addTransfer, answer, carryOut, dropTransfer, settled, swaps, undo, untouched, worth, type Answer } from "@/lib/answer";
 import { work } from "@/lib/brain";
 import { checkManager, pointsFrom, singles, type Manager } from "@/lib/decision";
 import { demoData, demoPicked, demoSquad } from "@/lib/demo";
@@ -19,7 +19,18 @@ describe("after the person makes the changes", () => {
   it("then has nothing more to ask of them", () => { const b = ask(after); expect(b).toMatchObject({ act: false, done: true, first: [] }); expect(settled(b)).toBe(true); expect(swaps(b, xp)).toEqual([]); expect(b.lineup.captain).toBe(top.lineup.captain); });
   it("speaks up again when one of the eleven is ruled out", () => { const id = after.set!.lineup.xi.find((i) => i !== top.lineup.captain && by.get(i)!.pos > 1)!, b = ask(after, { ...s, players: s.players.map((p) => (p.id === id ? { ...p, status: "i", chance: 0, news: "Knee injury" } : p)) }); expect(b.done).toBe(false); });
   it("goes back to exactly what it was after a tap by mistake", () => { expect(undo(after)).toEqual({ ...m, set: undefined, recent: undefined }); expect(undo(m)).toEqual({ ...m, set: undefined }); });
+  it("goes back just as well after the app was closed and opened again", () => { const saved = (x: Manager) => JSON.parse(JSON.stringify(x)) as Manager, kept = carryOut(m, { ...a, act: false, first: [] }, s, "2026-12-29T13:00:00Z", "log-2"); for (const x of [after, kept]) { const b = undo(saved(x)); expect(b.set).toBeUndefined(); expect(b.recent).toBeUndefined(); expect(b.squad).toEqual(m.squad); } const t = dropTransfer(saved(addTransfer(m, top.move, s, "2026-12-29T13:00:00Z"))); expect(t.recent).toBeUndefined(); expect(t.squad).toEqual(m.squad); });
   it("knows the team as it stood before the changes", () => { const b = { ...a, act: true, first: [top.move], was: { ...m.picked!.lineup, xi: m.picked!.lineup.xi.map((i) => (i === top.move.out ? top.move.in : i)), bench: m.picked!.lineup.bench.map((i) => (i === top.move.out ? top.move.in : i)) } }, old = untouched(b)!; expect(new Set([...old.xi, ...old.bench])).toEqual(new Set(m.squad.map((o) => o.id))); expect(worth(old, xp)).toBeCloseTo(old.xi.reduce((n, i) => n + xp(i), 0) + xp(old.captain)); });
+});
+describe("a transfer they already made on FPL", () => {
+  const m = mgr({ free: 2 }), l = singles(s, m, "fplz", s.forecast.gws).options, move = l[l.length >> 1].move, cost = by.get(move.in)!.cost, sell = m.squad.find((o) => o.id === move.out)!.sell, after = addTransfer(m, move, s, "2026-12-29T13:00:00Z"), held = (x: Manager) => new Set(x.squad.map((o) => o.id));
+  it("moves the squad, the money and the free transfers along", () => { expect(held(after).has(move.in)).toBe(true); expect(held(after).has(move.out)).toBe(false); expect(after).toMatchObject({ bank: m.bank + sell - cost, free: 1, made: 1 }); expect(after.recent![0]).toMatchObject({ ...move, gw: G }); expect(checkManager(after, by, s.rules)).toEqual([]); });
+  it("starts the next advice from the new squad, with the new player in the old one's place", () => {
+    const b = ask(after), sheet = untouched(b)!; expect(new Set([...sheet.xi, ...sheet.bench])).toEqual(held(after)); expect(sheet.xi.includes(move.in)).toBe(m.picked!.lineup.xi.includes(move.out)); expect(b.done).toBe(false);
+    for (const x of b.first) { expect(x.out).not.toBe(move.in); expect(x.in).not.toBe(move.out); }
+  });
+  it("takes the newest one back, one at a time", () => { const o = singles(s, after, "fplz", s.forecast.gws).options.find((x) => x.move.out !== move.in)!.move, two = addTransfer(after, o, s, "2026-12-29T14:00:00Z"); expect(two).toMatchObject({ free: 0, made: 2 }); expect(dropTransfer(two)).toEqual(after); expect(dropTransfer(after)).toEqual({ ...m, recent: undefined, set: undefined }); expect(dropTransfer(m)).toEqual(m); });
+  it("keeps a team they have already set, with the new player in it", () => { const a = ask(m), done = carryOut(m, a, s, "2026-12-29T13:00:00Z", "log-1"), out = done.set!.lineup.xi.find((i) => i !== a.first[0]?.in && i !== done.set!.lineup.captain)!, o = singles(s, done, "fplz", s.forecast.gws).options.find((x) => x.move.out === out)!.move, b = addTransfer(done, o, s, "2026-12-29T15:00:00Z"); expect(b.set!.lineup.xi).toContain(o.in); expect(b.set!.lineup.xi).not.toContain(o.out); expect(ask(b).was!.xi).toContain(o.in); expect(dropTransfer(b)).toEqual(done); });
 });
 describe("points so far", () => {
   const p = demoPicked(s), now = (x: Partial<Snapshot>): Snapshot => ({ ...s, ...x }), games = (f: (i: number) => object) => s.fixtures.map((g, i) => (g.gw === C ? { ...g, ...f(i) } : g));

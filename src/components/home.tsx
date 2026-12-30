@@ -1,9 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
-import { settled, swaps } from "@/lib/answer";
+import { dropTransfer, settled, swaps } from "@/lib/answer";
 import type { Answer } from "@/lib/answer";
 import { score, type Official } from "@/lib/score";
-import { Fx, int, money, plural, Row, Squad, Bones } from "./bits";
+import { Bones, Door, Fx, int, money, plural, Row, Squad, Swap } from "./bits";
 import { nav } from "./nav";
 import { Act, Icon, Screen, Sheet, Title } from "./shell";
 import { OFFLINE, useApp } from "./state";
@@ -51,7 +51,11 @@ function ByHand() {
   return <Screen title="My team" act={<NextMove />} hero={<div className="tell"><b className="huge num">{l ? Math.round(l.score) : m.squad.length}</b><span>{l ? "points expected" : `of ${15} players`}<br /><span className="two">{l ? `in Gameweek ${gw}, best eleven` : "in your squad"}</span></span></div>}>
     <Learned />{l ? <Squad l={l} end={(id) => <Fx team={player(id).team} gw={gw} />} /> : a.state === "busy" ? <Bones n={9} label="Working out your best eleven" /> : <ul className="squad">{m.squad.map((o) => <li key={o.id}><Row id={o.id}><Fx team={player(o.id).team} gw={gw} /></Row></li>)}</ul>}<Purse /></Screen>;
 }
-const Purse = () => { const { m } = useApp(); return <button type="button" className="li last" style={{ marginTop: 12 }} onClick={() => nav({ over: "team" })}><span className="two small">{money(m.bank)} in the bank, {plural(m.free, "free transfer")}</span><span className="end two"><Icon name="go" /></span></button>; };
+/** Money, free transfers and what they have already done for the next gameweek. FPL hides new transfers until the deadline, so they are added here. */
+function Purse() {
+  const { s, m, setM, player, setTrial } = useApp(), done = (m.recent ?? []).filter((x) => x.gw === s.nextGw), name = (i: number) => player(i).name; if (m.squad.length !== 15 || !s.nextGw) return null;
+  return <><h2>Before Gameweek {s.nextGw}</h2>{done.map((x, i) => <div className="li" key={x.time + x.in}><Swap out={name(x.out)} into={name(x.in)} /><span className="end">{!i && x.was ? <button type="button" className="plain-button" onClick={() => setM(dropTransfer)}>Undo</button> : <span className="two small">Made</span>}</span></div>)}<Door last title="I made a transfer on FPL" sub={`${money(m.bank)} in the bank, ${plural(m.free, "free transfer")}`} onClick={() => { setTrial({ out: 0, in: 0, own: true }); nav({ sheet: "swap" }); }} /></>;
+}
 
 /** Every point so far, and where the team stands in the whole game. */
 export function ScoreSheet() {

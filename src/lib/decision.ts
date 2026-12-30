@@ -8,7 +8,7 @@ export interface Owned { id: number; /** Confirmed selling price, tenths. */ sel
 export interface Picked { gw: number; captainX: number; lineup: Lineup; boost?: boolean }
 /** Where the team stands in the whole game, as FPL last worked it out. */
 export interface Season { gw: number; points: number; rank: number | null }
-export interface Transfer { out: number; in: number; gw: number; time: string }
+export interface Transfer { out: number; in: number; gw: number; time: string; /** Set when the person added it by hand: how things stood before, for undo. */ was?: Before }
 export interface Before { squad: Owned[]; bank: number; free: number; made: number; locks: number[]; recent?: Transfer[]; set?: Manager["set"] }
 export interface Manager {
   squad: Owned[]; bank: number; free: number;

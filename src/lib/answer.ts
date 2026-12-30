@@ -1,5 +1,5 @@
 import { advise, lineupChanges, MIN_GAIN, settleLineup, type Advice } from "./advice";
-import { buyable, pointsFrom, type Manager, type Move } from "./decision";
+import { buyable, pointsFrom, type Before, type Manager, type Move } from "./decision";
 import type { Lineup } from "./lineup";
 import type { Snapshot } from "./types";
 
@@ -17,7 +17,7 @@ export function answer(s: Snapshot, m: Manager, now: number): Answer | { blocked
   const gws = s.forecast.gws, gw = gws[0], advice = advise(s, m, "fplz", gws, now), { decision: d, hold, top } = advice;
   if (d.verdict === "blocked" || !hold) return { blocked: d.missing_inputs };
   const pts = pointsFrom(s, "fplz"), xp = (i: number) => pts(i, gw) ?? 0, held = new Set(m.squad.map((x) => x.id)), mine = (l?: Lineup) => (l && [...l.xi, ...l.bench].every((i) => held.has(i)) ? l : null);
-  const set = m.set?.gw === gw ? mine(m.set.lineup) : null, sheet = set ?? mine(m.picked?.lineup);
+  const set = m.set?.gw === gw ? mine(m.set.lineup) : null, own = (m.recent ?? []).filter((x) => x.gw === gw).reverse(), sheet = set ?? mine(m.picked && own.reduce(swapIn, m.picked.lineup));
   // Once the person has copied the team into FPL, only news about one of the eleven is a reason to suggest another transfer.
   const hurt = new Set(s.players.filter((p) => !buyable(p)).map((p) => p.id)), quiet = !!set && !set.xi.some((i) => hurt.has(i));
   const act = d.verdict !== "hold" && !!top && !quiet, was = sheet && act ? swapIn(sheet, top.move) : sheet, best = act ? top.lineup : hold.lineups[gw];
@@ -41,4 +41,14 @@ export function carryOut(m: Manager, r: Answer, s: Snapshot, now: string, log: s
   const cost = s.players.find((p) => p.id === o.move.in)!.cost;
   return { ...m, set, bank: o.bank, free: Math.max(0, free - 1), made: made + 1, squad: squad.map((x) => (x.id === o.move.out ? { id: o.move.in, sell: cost } : x)), locks: locks.filter((i) => i !== o.move.out), recent: [{ ...o.move, gw: r.gw, time: now }, ...(recent ?? [])] };
 }
-export const undo = (m: Manager): Manager => (m.set?.before ? { ...m, ...m.set.before } : { ...m, set: undefined });
+/** A transfer the person made on FPL on their own. FPL keeps it private until the deadline, so they add it here and everything starts from the new squad. */
+export function addTransfer(m: Manager, move: Move, s: Snapshot, now: string): Manager {
+  const { squad, bank, free, made, locks, recent, set } = m, cost = s.players.find((p) => p.id === move.in)!.cost, sell = squad.find((x) => x.id === move.out)!.sell;
+  return { ...m, squad: squad.map((x) => (x.id === move.out ? { id: move.in, sell: cost } : x)), bank: bank + sell - cost, free: Math.max(0, free - 1), made: made + 1, locks: locks.filter((i) => i !== move.out), set: set && { ...set, lineup: swapIn(set.lineup, move) }, recent: [{ out: move.out, in: move.in, gw: s.nextGw!, time: now, was: { squad, bank, free, made, locks, recent, set } }, ...(recent ?? [])] };
+}
+/** Puts a squad back as it was. Every field is named, because a field that was empty is missing from the copy saved on the phone. */
+const back = (m: Manager, { squad, bank, free, made, locks, recent, set }: Before): Manager => ({ ...m, squad, bank, free, made, locks, recent, set });
+/** Takes back the newest transfer added by hand. */
+export const dropTransfer = (m: Manager): Manager => (m.recent?.[0]?.was ? back(m, m.recent[0].was) : m);
+/** Takes back everything the person said they had set. */
+export const undo = (m: Manager): Manager => (m.set?.before ? back(m, m.set.before) : { ...m, set: undefined });
