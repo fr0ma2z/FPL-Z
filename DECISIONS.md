@@ -40,7 +40,7 @@ Limits, chip windows and scoring are read from FPL's feed when present. Defaults
 
 ## Planner
 
-A beam search over up to two transfers a week. It is approximate, holds prices at today's level and gives leftover free transfers no value. Wildcard and Free Hit squads come from a local search. Chips are valued one at a time.
+A beam search over up to two transfers a week. It is approximate, holds prices at today's level and gives leftover free transfers no value. Wildcard and Free Hit squads come from a local search. Chips are valued one at a time, and the next set counts from the gameweek it opens. The page says when some club plays twice in a gameweek, because a chip is usually worth more then.
 
 ## Match details
 

@@ -194,13 +194,15 @@ The owner tried the step by step version: "it works, but the look is bad. I want
 - Attack and Defence are a heat map of the shots a club takes and faces, with the goals on top. A finger on the pitch counts what lies within four metres of it: "31 shots from here, 9 goals". Below it xG, shots, big chances, touches in the box, set pieces and possession per match, with the club's place among the twenty.
 - Checked against FPL for all twenty clubs: the goals on the maps plus own goals equal the goals in FPL's results, for and against. The 18 own goals of the season account for every difference. Left and right were checked with wingers: all of Saka's open play shots are on the right, all of Doku's on the left.
 
+**Smaller things found while looking at every screen again.** The chips of the second half are planned before they open in Gameweek 20. While matches are on, the team line says how many players are playing now and how many have yet to play; seen on 30 December with five matches running. A gameweek whose match file did not load is named on the page. A phone that has the team saved from the version before opens the new one without pasting the link again.
+
 **How far the shot map can be trusted.** The files hold 4,773 shots from Gameweeks 1 to 18, up to the matches of 29 December. 18 are own goals and are left out. 550 name no player, and the match totals of shots, goals and expected goals give 340 of them back. 210 stay without a player, so 48 players miss some of their shots, B.Fernandes most of all with 47 of 59. The screen says how many are missing. For every player whose shots are all known, his goals on the map equal his FPL goals. As a test, 85 known names were hidden: 42 came back and none went to the wrong player.
 
 **Tested and left out.** A player's own record makes the chance of defensive points more honest: the log loss falls from 0.408 to 0.399 this season, fitted on last season, and from 0.413 to 0.407 the other way round. The points forecast did not improve (RMSE 2.665 against 2.666 this season, 2.672 both ways last season), and neither did the advice, so the forecast stays as it was. Lowering goals and assists for players who defend more did not help either.
 
 **Checked**
 
-- 154 unit tests and 52 browser tests on desktop and phone sizes, plus lint, types and build. One test places the pitch on ten screen sizes, from 320 x 568 to 820 x 1180, and fails if anything covers anything else.
+- 155 unit tests and 52 browser tests on desktop and phone sizes, plus lint, types and build. One test places the pitch on ten screen sizes, from 320 x 568 to 820 x 1180, and fails if anything covers anything else.
 - Accessibility: no findings from axe in either look, and text on the pitch has a contrast of at least 4.5 to 1, measured on the pixels behind it.
 - Movement on a phone slowed down six times: a new frame every 17 milliseconds in the middle of a step.
 

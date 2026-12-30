@@ -15,7 +15,7 @@ function useFile<T>(path: string, on: boolean): Loaded<T> {
 }
 export const useDetail = (id: number, on: boolean) => useFile<Detail>(`/api/detail/${id}`, on);
 export const useClubDetail = (id: number, on: boolean) => useFile<ClubDetail>(`/api/club/${id}`, on);
-export const Wait = ({ d }: { d: unknown }) => (d === "failed" ? <p className="note">The match details did not load. Close this and try again.</p> : <Bones n={6} label="Loading match details" />);
+export const Wait = ({ d }: { d: unknown }) => (d === "failed" ? <p className="note">The match details are not available right now.</p> : <Bones n={6} label="Loading match details" />);
 export const nth = (n: number) => { const t = n % 100, u = n % 10; return `${n}${t > 10 && t < 14 ? "th" : u === 1 ? "st" : u === 2 ? "nd" : u === 3 ? "rd" : "th"}`; };
 
 /** A picture you can run a finger, a mouse or the arrow keys along. It reads as a slider over its marks. */
