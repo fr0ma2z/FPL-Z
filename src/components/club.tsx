@@ -6,7 +6,7 @@ import { ems } from "@/lib/fit";
 import { kit } from "@/lib/kits";
 import { xpOver } from "@/lib/stats";
 import { Fx, gamesOf, Jersey, money, pct, plural, pt, Row, Seg, Table, Trio } from "./bits";
-import { goalsFrom, HeatMap, nth, Places, Source, useClubDetail, Wait, Ways } from "./detail";
+import { goalsFrom, HeatMap, Late, nth, Places, Source, useClubDetail, Wait, Ways } from "./detail";
 import { nav } from "./nav";
 import { Sheet, Title } from "./shell";
 import { useApp } from "./state";
@@ -32,7 +32,7 @@ function Main({ id }: { id: number }) {
 function Half({ id, d, side, met }: { id: number; d: ClubDetail; side: Side; met: boolean }) {
   const { s, player } = useApp(), list = side.shots, goals = list.filter((x) => x.end === "goal").length, k = s.clubStats[id], keys: ClubKey[] = met ? ["xg", "shots", "big", "box", "set"] : ["xg", "shots", "big", "box", "set", "ball"];
   const most = (near: Shot[]) => { const n = new Map<number, number>(); for (const x of near) if (x.who) n.set(x.who, (n.get(x.who) ?? 0) + 1); const [who, c] = [...n].sort((a, b) => b[1] - a[1])[0] ?? []; return who ? `. Most by ${player(who).name}, ${c}` : ""; };
-  return <><HeatMap shots={list} title={met ? `${goals} conceded from ${plural(list.length, "shot")}` : goalsFrom(goals, list.length)} sub={`GW${d.weeks[0]} to GW${d.weeks[1]}. Touch a place to count its shots.`} more={met ? undefined : most} />{k.played > d.games ? <p className="two small">{k.played - d.games === 1 ? "The newest match is" : `${k.played - d.games} matches are`} not on the map yet.</p> : (met ? k.ga : k.gf) > goals && <p className="two small">Own goals are not on the map.</p>}
+  return <><HeatMap shots={list} title={met ? `${goals} conceded from ${plural(list.length, "shot")}` : goalsFrom(goals, list.length)} sub={`GW${d.weeks[0]} to GW${d.weeks[1]}. Touch a place to count its shots.`} more={met ? undefined : most} />{k.played > d.games ? <Late team={id} last={d.weeks[1]} /> : (met ? k.ga : k.gf) > goals && <p className="two small">Own goals are not on the map.</p>}
     <h2>Per match</h2><p className="two small">Among the {d.of} clubs. A full line is the {met ? "safest defence" : "best"}.</p><Places of={d.of} rows={keys.map((x) => [RATE[x][met ? 1 : 0], side.rates[x], RATE[x][2]])} />
     {list.length > 0 && <><h2>{met ? "How it concedes" : "How it scores"}</h2><Ways shots={list} label={met ? "How it concedes" : "How it scores"} /></>}<Source d={d} /></>;
 }
