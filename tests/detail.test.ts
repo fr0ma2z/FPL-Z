@@ -46,9 +46,17 @@ describe("figures per 90 minutes", () => {
 });
 describe("a club's file", () => {
   const row = (h: number, a: number, x: string) => `m${h}${a},${h}.0,${a}.0,True,${x}`, matches = file("match_id,home_team,away_team,finished,home_expected_goals_xg,away_expected_goals_xg,home_total_shots,away_total_shots,home_possession,away_possession", [row(3, 14, "2.0,0.5,15,5,60,40"), row(8, 3, "1.0,1.0,8,9,,")]), shots = file(S, ["m314,5,,True,,goal,regular,head,0.6,5,50", "m314,9,,False,20.0,miss,regular,head,0.1,9,50", "m83,3,,False,10.0,save,corner,head,0.2,9,50"]), f = readFiles([{ gw: 1, matches, players: file(P, []), shots }], men, clubs);
-  it("counts every shot for and against, with or without a name", () => { const c = clubOf(1, f)!; expect(c).toMatchObject({ weeks: [1, 1], gaps: [], games: 2 }); expect(clubOf(1, { ...f, weeks: [1, 2, 4, 7] })!.gaps).toEqual([3, 5, 6]); expect(c.made.shots.map((x) => [x.who, x.foe])).toEqual([[10, 3], [null, 2]]); expect(c.met.shots.map((x) => [x.who, x.by])).toEqual([[20, 2]]); });
+  it("counts every shot for and against, with or without a name", () => { const c = clubOf(1, f)!; expect(c).toMatchObject({ weeks: [1, 1], gaps: [], games: 2 }); expect(c.made.shots.map((x) => [x.who, x.foe])).toEqual([[10, 3], [null, 2]]); expect(c.met.shots.map((x) => [x.who, x.by])).toEqual([[20, 2]]); });
   it("ranks per match, with the fewest best in defence", () => { const c = clubOf(1, f)!; expect(c.of).toBe(3); expect(c.made.rates).toMatchObject({ xg: { v: 1.5, rank: 1 }, shots: { v: 12, rank: 1 } }); expect(c.met.rates).toMatchObject({ xg: { v: 0.75, rank: 1 }, shots: { v: 6.5, rank: 1 } }); expect(clubOf(2, f)!.met.rates.xg).toEqual({ v: 2, rank: 3 }); expect(clubOf(2, f)!.made.rates.big).toBeUndefined(); });
-  it("knows nothing about a club that has not played", () => { expect(clubOf(9, f)).toBeNull(); expect(clubOf(1, { ...f, weeks: [] })).toBeNull(); });
+  it("counts a match once its details are in, not when only the score is", () => {
+    const score = { gw: 2, matches: file("match_id,home_team,away_team,finished,home_expected_goals_xg", ["late,3.0,14.0,True,"]), players: file(P, []), shots: file(S, []) }, before = readFiles([{ gw: 1, matches, players: file(P, []), shots }], men, clubs), g = readFiles([{ gw: 1, matches, players: file(P, []), shots }, score], men, clubs);
+    expect(clubOf(1, g)).toEqual(clubOf(1, before)); expect(clubOf(1, g)).toMatchObject({ weeks: [1, 1], gaps: [], games: 2 }); expect(detailOf(men[0], men, g)).toMatchObject({ weeks: [1, 1], gaps: [] }); expect(clubOf(1, readFiles([score], men, clubs))).toBeNull(); expect(detailOf(men[0], men, readFiles([score], men, clubs)).weeks).toBeNull();
+  });
+  it("names the gameweeks that are missing in between, but not one without a match", () => {
+    const g = (gw: number, home: string, xg: string) => ({ gw, matches: file("match_id,home_team,away_team,finished,home_expected_goals_xg", [`g${gw},${home},14.0,True,${xg}`]), players: file(P, []), shots: file(S, []) });
+    expect(clubOf(1, readFiles([g(1, "3.0", "1"), g(2, "8.0", "1"), g(4, "3.0", ""), g(5, "3.0", "1")], men, clubs))).toMatchObject({ weeks: [1, 5], gaps: [3, 4], games: 2, of: 3 });
+  });
+  it("knows nothing about a club that has not played", () => { expect(clubOf(9, f)).toBeNull(); expect(clubOf(1, readFiles([], men, clubs))).toBeNull(); });
 });
 it("invents demo details that agree with the demo results", () => {
   const { snapshot: s, history } = demoData(Date.parse("2026-12-29T12:00:00Z")), f = demoFiles(s, history);

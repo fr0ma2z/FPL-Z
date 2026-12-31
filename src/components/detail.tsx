@@ -54,10 +54,12 @@ export function HeatMap({ shots: list, title, sub, more }: { shots: Shot[]; titl
     <p className="key two"><span><i className="goal" />Goal</span><span><i className="ramp" />The brighter, the more shots</span></p></>;
 }
 export const goalsFrom = (goals: number, shots: number) => `${plural(goals, "goal")} from ${plural(shots, "shot")}`;
-function Map({ d }: { d: Detail }) {
+/** The gameweeks his club has played since the details stop. They follow some hours after a match. */
+export const Late = ({ team, last }: { team: number; last: number }) => { const { s } = useApp(), gws = [...new Set(s.fixtures.filter((f) => f.finished && f.gw != null && f.gw > last && (f.home === team || f.away === team)).map((f) => f.gw!))].sort((a, b) => a - b); return gws.length > 0 && <p className="two small">{list(gws.map((g) => `GW${g}`))} {gws.length === 1 ? "is" : "are"} not on the map yet.</p>; };
+function Map({ d, team }: { d: Detail; team: number }) {
   const { club } = useApp(), { shots, goals } = d.all, known = d.shots.length, hidden = shots - known;
   return <><ShotMap shots={d.shots} title={goalsFrom(goals, shots)} sub={`GW${d.weeks![0]} to GW${d.weeks![1]}. ${hidden > 0 ? `${known} of them ${known === 1 ? "is" : "are"} on the map.` : "Touch a shot to see it."}`} what={(x) => `${END[x.end]} against ${club(x.foe).name}`} when={(x) => `GW${x.gw}, ${x.at}', ${WITH[x.with]} from ${Math.round(x.deep)} m, ${x.xg.toFixed(2)} xG`} />
-    {hidden > 0 && <p className="two small">The source does not say where he took the other {hidden === 1 ? "one" : hidden}.</p>}</>;
+    {hidden > 0 && <p className="two small">The source does not say where he took the other {hidden === 1 ? "one" : hidden}.</p>}<Late team={team} last={d.weeks![1]} /></>;
 }
 /** One row for each way of shooting that was used. */
 export function Ways({ shots, label }: { shots: Shot[]; label: string }) {
@@ -71,12 +73,12 @@ function Mine({ d, id, keys }: { d: Detail; id: number; keys: RateKey[] }) {
   const { player } = useApp(), ranked = keys.some((k) => d.rates[k]?.rank != null), who = POSITION[player(id).pos].toLowerCase();
   return <><p className="two small">{ranked ? `Against the ${d.of} ${who}s who have played 450 minutes or more. A full line is the best.` : "He needs 450 minutes this season before he can be ranked."}</p><Places of={d.of} rows={keys.map((k) => [RATE[k][0], d.rates[k], RATE[k][1]])} /></>;
 }
-export const Source = ({ d: { weeks, gaps } }: { d: Pick<Detail, "weeks" | "gaps"> }) => <p className="two small">{weeks ? <>Shots, touches, duels and running come from <a className="ref" href="https://github.com/olbauday/FPL-Core-Insights" target="_blank" rel="noreferrer">FPL-Core-Insights</a>, GW{weeks[0]} to GW{weeks[1]}.{gaps.length > 0 && ` ${list(gaps.map((g) => `GW${g}`))} did not load.`} The rest is from FPL.</> : "Shots, touches and duels did not load. These figures are from FPL."}</p>;
+export const Source = ({ d: { weeks, gaps } }: { d: Pick<Detail, "weeks" | "gaps"> }) => <p className="two small">{weeks ? <>Shots, touches, duels and running come from <a className="ref" href="https://github.com/olbauday/FPL-Core-Insights" target="_blank" rel="noreferrer">FPL-Core-Insights</a>, GW{weeks[0]} to GW{weeks[1]}.{gaps.length > 0 && ` ${list(gaps.map((g) => `GW${g}`))} ${gaps.length === 1 ? "is" : "are"} missing.`} The rest is from FPL.</> : "Shots, touches and duels did not load. These figures are from FPL."}</p>;
 
 export function Attack({ id, d }: { id: number; d: Loaded<Detail> }) {
   const { player, club } = useApp(), p = player(id); if (!d || d === "failed") return <Wait d={d} />;
   const keys: RateKey[] = ["xg", "xa", "shots", "box", "made", ...((p.pos === 4 ? [] : p.pos === 3 ? ["third"] : ["crosses"]) as RateKey[])], km = d.rates.km, sprints = d.rates.sprints;
-  return <>{d.shots.length > 0 ? <Map d={d} /> : d.weeks && <p className="note">{d.all.shots ? `He has taken ${plural(d.all.shots, "shot")}. The source does not say where.` : "No shots this season."}</p>}
+  return <>{d.shots.length > 0 && d.weeks ? <Map d={d} team={p.team} /> : d.weeks && <><p className="note">{d.all.shots ? `He has taken ${plural(d.all.shots, "shot")}. The source does not say where.` : `No shots in GW${d.weeks[0]} to GW${d.weeks[1]}.`}</p><Late team={p.team} last={d.weeks[1]} /></>}
     <h2>Per 90 minutes</h2><Mine d={d} id={id} keys={keys} />
     {d.shots.length > 0 && <><h2>How he shoots</h2><Ways shots={d.shots} label="How he shoots" /></>}
     {km && sprints && d.top && <><h2>Running</h2><Trio items={[["Top km/h", d.top.toFixed(1)], ["Km per 90", km.v.toFixed(1)], ["Sprints per 90", sprints.v.toFixed(0)]]} /></>}

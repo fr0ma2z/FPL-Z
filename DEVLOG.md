@@ -207,3 +207,11 @@ The owner tried the step by step version: "it works, but the look is bad. I want
 - Movement on a phone slowed down six times: a new frame every 17 milliseconds in the middle of a step.
 
 **Not checked:** a real phone, and Safari.
+
+## 31 December 2026: the morning after Gameweek 18
+
+**Scores come before the details.** The open match files list a final score some hours before the shots and touches. The club files counted such a match, so this morning 14 of the 20 clubs had their figures divided by 18 matches instead of 17, and a player's map said Gameweeks 1 to 18 without the last one. A match now counts once its details are in. The file of a player or a club says up to which gameweek its map goes, and names the gameweek that is not on it yet. Checked with the real files for all twenty clubs.
+
+**A weak spot of the forecast, seen in the Gameweek 19 advice.** It learns from minutes played, so a player who comes back from an injury looks like a substitute for a while. João Pedro is fit and was bought by 237,000 managers this week, but he came on for only 10 minutes in Gameweek 18, and the forecast gives him a 25% chance to start. As a regular starter he would be worth about 24 points over five gameweeks, the same as N.Jackson. Until predicted line-ups are in the data, such players need a look at the news.
+
+**Checked:** 157 unit tests, and the browser tests of the player and club files. The full browser run comes with the version that goes live.

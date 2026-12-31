@@ -18,7 +18,7 @@ export function demoFiles(s: Snapshot, history: HistoryMap): Files {
   }
   for (const c of s.clubs) {
     const side = (list: Shot[], ball: number) => { const n = (f: (x: Shot) => boolean) => list.filter(f), xg = (l: Shot[]) => l.reduce((a, x) => a + x.xg, 0); return { xg: xg(list), shots: list.length, big: n((x) => x.xg >= 0.35).length, box: list.length * 2, set: xg(n((x) => x.how === "set")), ball }; }, ball = Math.round(weeks.size * (42 + r() * 16));
-    clubs.set(c.id, { games: weeks.size, made: side(shots.filter((x) => x.by === c.id), ball), met: side(shots.filter((x) => x.foe === c.id), weeks.size * 100 - ball) });
+    clubs.set(c.id, { games: weeks.size, weeks: [...weeks], bare: [], made: side(shots.filter((x) => x.by === c.id), ball), met: side(shots.filter((x) => x.foe === c.id), weeks.size * 100 - ball) });
   }
   return { weeks: [...weeks].sort((a, b) => a - b), sums, clubs, shots: shots.sort((a, b) => a.gw - b.gw || Number(a.at) - Number(b.at)) };
 }
